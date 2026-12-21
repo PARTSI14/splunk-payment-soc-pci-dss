@@ -4,4 +4,7 @@
   <collection label="Detections">
     <saved source="unclassified" match="PAY-" />
   </collection>
+  <collection label="Hunts">
+    <saved source="unclassified" match="HUNT-" />
+  </collection>
 </nav>

@@ -2,7 +2,7 @@
 
 **A Splunk SOC for a retail payment network: 12 SPL detections for card testing, payment-terminal tampering and POS RAM-scraping malware, mapped to PCI DSS v4.0 and MITRE ATT&CK, with a dashboard, an incident report and CI tests.**
 
-![detections](https://img.shields.io/badge/SPL%20detections-12-22d3ee) ![tests](https://img.shields.io/badge/logic%20tests-15-22c55e) ![pci](https://img.shields.io/badge/PCI%20DSS-v4.0-1f3a5f) ![data](https://img.shields.io/badge/data-100%25%20synthetic-94a3b8)
+![detections](https://img.shields.io/badge/SPL%20detections-12-22d3ee) ![hunts](https://img.shields.io/badge/hunting%20queries-1-a78bfa) ![tests](https://img.shields.io/badge/logic%20tests-17-22c55e) ![pci](https://img.shields.io/badge/PCI%20DSS-v4.0-1f3a5f) ![data](https://img.shields.io/badge/data-100%25%20synthetic-94a3b8)
 
 I have spent 25+ years in payment and POS operations, watching attacks on card payments from the operations side.
 This project looks at the same attacks from the SOC side. It covers things a generic SIEM lab usually leaves out:
@@ -14,11 +14,12 @@ authorisation response codes, terminal management systems, payment-host routing 
 |---|---|
 | [`generator/`](generator/generate_data.py) | Python generator for one week of logs from a fictional chain, *Aegean Retail*: 12 stores, 60 terminals, 24 POS workstations, 1 web shop. About 26,000 events across 5 sources, reproducible from a seed |
 | [`detections/`](detections/) | 12 SPL detections. Each has severity, ATT&CK, PCI DSS v4.0, false positives and response steps in its header |
+| [`hunts/`](hunts/) | Hunting queries for the investigation after a detection fires, with expected results and known blind spots |
 | [`splunk_app/payment_soc/`](splunk_app/payment_soc/) | Ready-to-install Splunk app: index, sourcetypes, lookups (allow-lists), saved searches and the SOC dashboard |
 | [`reports/`](reports/IR-2026-014_aegean_retail_pos_compromise.md) | Incident report IR-2026-014, written as an L2 escalation: timeline, analysis, IOCs, containment, notifications, lessons learned |
 | [`docs/DETECTIONS.md`](docs/DETECTIONS.md) | Detection catalogue with the full SPL |
 | [`layers/`](layers/payment_soc_attack_layer.json) | ATT&CK Navigator layer |
-| [`tests/`](tests/test_detections.py) | Logic tests that run in GitHub Actions on every commit |
+| [`tests/`](tests/test_detections.py) | Logic tests for every detection and hunt, run in GitHub Actions on every commit |
 
 ## The attacks in the data
 
@@ -69,6 +70,32 @@ index=payment_soc sourcetype="aegean:windows" EventCode=10 TargetImage="*pos.exe
 | stats count AS accesses values(GrantedAccess) AS granted_access min(_time) AS first_seen max(_time) AS last_seen
         BY Computer SourceImage TargetImage
 ```
+
+## Threat hunting
+
+Detections say *something happened*. Hunts answer *what else did they touch?*
+
+**[HUNT-001: Attacker infrastructure pivot](hunts/HUNT-001_attacker_infrastructure_pivot.spl).** It starts from one attacker IP and finds every address
+in the same network across all five log sources, without knowing the field names in each source:
+
+```text
+index=payment_soc "203.0.113.*"
+| rex max_match=0 "(?<attacker_ip>203\.0\.113\.\d{1,3})"
+| eval attacker_ip=mvdedup(attacker_ip)
+| mvexpand attacker_ip
+| stats count min(_time) AS first max(_time) AS last values(sourcetype) AS sources BY attacker_ip
+```
+
+| attacker_ip | count | sources | role |
+|---|---|---|---|
+| 203.0.113.45 | 420 | pos:txn | card-testing bot |
+| 203.0.113.53 | 150 | fw | DNS exfiltration server |
+| 203.0.113.66 | 15 | fw, windows | RDP and payload server |
+| 203.0.113.77 | 60 | tms | TMS brute force |
+| 203.0.113.88 | 172 | pos:txn, tms | rogue payment relay |
+
+**Blind spot:** `203.0.113.66` also sits inside the base64 PowerShell command line, and a text search cannot see it there.
+It only shows up in the decoded PowerShell 4104 script block. That is why PAY-007 exists, and why script-block logging matters.
 
 ## Run it
 

@@ -246,3 +246,27 @@ index=payment_soc sourcetype="aegean:fw" action=allowed
         min(_time) AS first_seen max(_time) AS last_seen BY src dst
 | eval first_seen=strftime(first_seen,"%F %T"), last_seen=strftime(last_seen,"%F %T")
 ```
+
+# Hunting queries
+
+## HUNT-001 - Attacker infrastructure pivot across all log sources
+
+File: [`hunts/HUNT-001_attacker_infrastructure_pivot.spl`](../hunts/HUNT-001_attacker_infrastructure_pivot.spl)
+
+Start from one IOC (an attacker IP) and find every address in the same network across every log source, with first and last seen and the sources it appears in. Use it after any detection fires on an external IP: change the network in the first line and in the rex. Searching raw text instead of a single field catches the IP wherever it appears (client_ip, src_ip, src, dst, IpAddress, new_value, inside a script block), even in sources whose field names you do not know.
+
+**Expected on the sample data:** 5 addresses. 203.0.113.45 (420, pos:txn, card testing) · 203.0.113.53 (150, fw, DNS exfiltration server) · 203.0.113.66 (15, fw + windows, RDP and payload server) · 203.0.113.77 (60, tms, TMS brute force) · 203.0.113.88 (172, pos:txn + tms, rogue payment relay)
+
+**Blind spot:** Text that is encoded is not found. The base64 PowerShell command line on POS-ATH-017 contains 203.0.113.66 but does not match. It is only found through the decoded PowerShell 4104 script block. See PAY-007.
+
+**Next steps:** For each address, open the matching detection (PAY-001, PAY-003 to PAY-006, PAY-011, PAY-012). Add all addresses to the block list and to the IOC table of the incident report.
+
+```text
+index=payment_soc "203.0.113.*"
+| rex max_match=0 "(?<attacker_ip>203\.0\.113\.\d{1,3})"
+| eval attacker_ip=mvdedup(attacker_ip)
+| mvexpand attacker_ip
+| stats count min(_time) AS first max(_time) AS last values(sourcetype) AS sources BY attacker_ip
+| eval first=strftime(first,"%F %T"), last=strftime(last,"%F %T")
+```
+
