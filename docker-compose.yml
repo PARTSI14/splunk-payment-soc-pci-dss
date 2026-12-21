@@ -1,14 +1,14 @@
 # Local Splunk with the payment_soc app and the sample data.
 #   cp .env.example .env     # then set a password of at least 8 characters
 #   docker compose up -d     # first start takes 2-3 minutes
-#   open http://localhost:8000  (user: admin)
+#   open http://localhost:8000  (user: admin; or the port in SPLUNK_WEB_PORT)
 services:
   splunk:
     image: splunk/splunk:9.4
     container_name: payment-soc-splunk
     platform: linux/amd64
     ports:
-      - "8000:8000"
+      - "${SPLUNK_WEB_PORT:-8000}:8000"
     environment:
       SPLUNK_START_ARGS: "--accept-license"
       SPLUNK_GENERAL_TERMS: "--accept-sgt-current-at-splunk-com"
