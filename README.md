@@ -8,6 +8,10 @@ I have spent 25+ years in payment and POS operations, watching attacks on card p
 This project looks at the same attacks from the SOC side. It covers things a generic SIEM lab usually leaves out:
 authorisation response codes, terminal management systems, payment-host routing and the PCI DSS requirements that apply to them.
 
+![Payment SOC dashboard in Splunk 9.4: 18,925 authorisations, all 12 detections fired, approval vs decline timeline, decline rate by merchant, card testing and terminal-tampering findings](docs/screenshots/dashboard.png)
+
+<sub>The dashboard running in Splunk Enterprise 9.4 (Docker) on the sample data. All 12 detections fire on the injected attacks and on nothing else.</sub>
+
 ## What is inside
 
 | | |
@@ -108,8 +112,8 @@ cp .env.example .env          # set your own Splunk admin password
 docker compose up -d
 ```
 
-Open http://localhost:8000, log in as `admin`, and open the **Payment SOC (PCI DSS)** app. Set the time range to *All time*,
-because the data covers 7–13 Dec 2026.
+Open http://localhost:8000, log in as `admin`, and open the **Payment SOC (PCI DSS)** app. The dashboard opens on the week of data
+(7–13 Dec 2026). The saved searches run over *All time*.
 
 **Check that it works.** In *Search & Reporting* run `index=payment_soc | stats count BY sourcetype`. You should get
 aegean:pos:txn 18,925 · aegean:fw 4,714 · aegean:windows 1,695 · aegean:dns 822 · aegean:tms 107.
@@ -154,7 +158,7 @@ python -m pytest -v
 
 - **One source of truth.** Each detection lives in one `.spl` file with a metadata header. `tools/build_app.py` generates
   `savedsearches.conf`, the dashboard, the ATT&CK layer and the catalogue from those files. CI fails if they are out of date.
-- **Logic tests.** Splunk cannot run in GitHub Actions, so `tests/test_detections.py` re-implements each detection in Python,
+- **Tested twice.** Every detection and hunt was run in Splunk Enterprise 9.4 and returns the expected rows in the table above. Splunk cannot run in GitHub Actions, so `tests/test_detections.py` also re-implements each detection in Python,
   with the same fields, thresholds and lookups. It checks that each one fires on its attack and stays quiet on the baseline.
   It also checks that the generator is deterministic and that the data has nothing that looks like a real card number.
 - **Allow-lists as lookups.** Approved payment hosts and CDE egress destinations are CSV lookups, so tuning does not mean editing SPL.

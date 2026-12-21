@@ -88,15 +88,24 @@ def panel_table(title, query, count=10):
       </panel>"""
 
 
-def panel_single(title, query, unit=""):
+GREEN, AMBER, RED = "0x53a051", "0xf8be34", "0xdc4e41"
+
+
+def panel_single(title, query, unit="", ranges=None, colors=None):
+    """ranges/colors: Splunk single-value thresholds. No thresholds = neutral number, no colour."""
+    if ranges is None:
+        colour = '\n          <option name="useColors">0</option>'
+    else:
+        colour = (f'\n          <option name="useColors">1</option>'
+                  f'\n          <option name="colorMode">block</option>'
+                  f'\n          <option name="rangeValues">{json.dumps(ranges)}</option>'
+                  f'\n          <option name="rangeColors">{json.dumps(colors)}</option>')
     return f"""      <panel>
         <single>
           <title>{title}</title>
           <search><query><![CDATA[{query}]]></query>
             <earliest>$tok_time.earliest$</earliest><latest>$tok_time.latest$</latest></search>
-          <option name="unit">{unit}</option>
-          <option name="colorMode">block</option>
-          <option name="useColors">1</option>
+          <option name="unit">{unit}</option>{colour}
         </single>
       </panel>"""
 
@@ -127,9 +136,12 @@ def dashboard(dets):
     W = 'index=payment_soc sourcetype="aegean:windows"'
     rows = [
         [panel_single("Authorisations", f"{T} | stats count"),
-         panel_single("Approval rate", f'{T} | stats count(eval(response_code="00")) AS ok count AS all | eval rate=round(ok/all*100,1) | fields rate', "%"),
-         panel_single("Detections fired", summary_q.replace("| table id detection severity status findings mitre pci_dss", "") + " | where findings>0 | stats count"),
-         panel_single("Terminals on a non-approved host", f"| savedsearch \"{by_id['PAY-002']['name']}\" | stats dc(terminal_id)")],
+         panel_single("Approval rate", f'{T} | stats count(eval(response_code="00")) AS ok count AS all | eval rate=round(ok/all*100,1) | fields rate', "%",
+                      [90, 95], [RED, AMBER, GREEN]),
+         panel_single("Detections fired", summary_q.replace("| table id detection severity status findings mitre pci_dss", "") + " | where findings>0 | stats count",
+                      "", [0], [GREEN, RED]),
+         panel_single("Terminals on a non-approved host", f"| savedsearch \"{by_id['PAY-002']['name']}\" | stats dc(terminal_id)",
+                      "", [0], [GREEN, RED])],
         [panel_table("Detections - status (PCI DSS 10.4.1 daily review)", summary_q, 12)],
         [panel_chart("Authorisations per hour - approved vs declined",
                      f'{T} | eval outcome=if(response_code="00","approved","declined") | timechart span=1h count BY outcome', "area",
@@ -164,7 +176,8 @@ def dashboard(dets):
   <fieldset submitButton="false">
     <input type="time" token="tok_time">
       <label>Time range</label>
-      <default><earliest>0</earliest><latest>now</latest></default>
+      <!-- the week of sample data, 2026-12-07 00:00 to 2026-12-14 00:00 UTC (epoch seconds) -->
+      <default><earliest>1796601600</earliest><latest>1797206400</latest></default>
     </input>
   </fieldset>
 {body}

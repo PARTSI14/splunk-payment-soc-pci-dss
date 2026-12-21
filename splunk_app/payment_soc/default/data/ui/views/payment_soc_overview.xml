@@ -5,7 +5,8 @@
   <fieldset submitButton="false">
     <input type="time" token="tok_time">
       <label>Time range</label>
-      <default><earliest>0</earliest><latest>now</latest></default>
+      <!-- the week of sample data, 2026-12-07 00:00 to 2026-12-14 00:00 UTC (epoch seconds) -->
+      <default><earliest>1796601600</earliest><latest>1797206400</latest></default>
     </input>
   </fieldset>
     <row>
@@ -15,8 +16,7 @@
           <search><query><![CDATA[index=payment_soc sourcetype="aegean:pos:txn" | stats count]]></query>
             <earliest>$tok_time.earliest$</earliest><latest>$tok_time.latest$</latest></search>
           <option name="unit"></option>
-          <option name="colorMode">block</option>
-          <option name="useColors">1</option>
+          <option name="useColors">0</option>
         </single>
       </panel>
       <panel>
@@ -25,8 +25,10 @@
           <search><query><![CDATA[index=payment_soc sourcetype="aegean:pos:txn" | stats count(eval(response_code="00")) AS ok count AS all | eval rate=round(ok/all*100,1) | fields rate]]></query>
             <earliest>$tok_time.earliest$</earliest><latest>$tok_time.latest$</latest></search>
           <option name="unit">%</option>
-          <option name="colorMode">block</option>
           <option name="useColors">1</option>
+          <option name="colorMode">block</option>
+          <option name="rangeValues">[90, 95]</option>
+          <option name="rangeColors">["0xdc4e41", "0xf8be34", "0x53a051"]</option>
         </single>
       </panel>
       <panel>
@@ -48,8 +50,10 @@
  | where findings>0 | stats count]]></query>
             <earliest>$tok_time.earliest$</earliest><latest>$tok_time.latest$</latest></search>
           <option name="unit"></option>
-          <option name="colorMode">block</option>
           <option name="useColors">1</option>
+          <option name="colorMode">block</option>
+          <option name="rangeValues">[0]</option>
+          <option name="rangeColors">["0x53a051", "0xdc4e41"]</option>
         </single>
       </panel>
       <panel>
@@ -58,8 +62,10 @@
           <search><query><![CDATA[| savedsearch "PAY-002 - Transactions routed to a non-approved payment host" | stats dc(terminal_id)]]></query>
             <earliest>$tok_time.earliest$</earliest><latest>$tok_time.latest$</latest></search>
           <option name="unit"></option>
-          <option name="colorMode">block</option>
           <option name="useColors">1</option>
+          <option name="colorMode">block</option>
+          <option name="rangeValues">[0]</option>
+          <option name="rangeColors">["0x53a051", "0xdc4e41"]</option>
         </single>
       </panel>
     </row>
