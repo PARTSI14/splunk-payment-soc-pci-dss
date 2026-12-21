@@ -120,7 +120,7 @@
     </row>
     <row>
       <panel>
-        <title>Findings by severity</title>
+        <title>Detections fired, by severity</title>
         <chart>
           <search><query><![CDATA[| savedsearch "PAY-001 - Card testing on e-commerce merchant" | stats count AS findings | eval id="PAY-001", detection="Card testing on e-commerce merchant", severity="high", mitre="Fraud (no ATT&CK technique)", tactic="Fraud (no ATT&CK tactic)", pci_dss="6.4.2, 10.4.1, 12.10.1"
 | append [ | savedsearch "PAY-002 - Transactions routed to a non-approved payment host" | stats count AS findings | eval id="PAY-002", detection="Transactions routed to a non-approved payment host", severity="critical", mitre="T1565.002 (Transmitted Data Manipulation)", tactic="Impact", pci_dss="1.2.5, 11.5.2, 12.10.1" ]
@@ -135,14 +135,14 @@
 | append [ | savedsearch "PAY-011 - DNS tunnelling from a CDE host" | stats count AS findings | eval id="PAY-011", detection="DNS tunnelling from a CDE host", severity="critical", mitre="T1048.003 (Exfiltration Over Unencrypted Non-C2 Protocol (DNS))", tactic="Exfiltration", pci_dss="1.4.4, 10.4.1, 12.10.1" ]
 | append [ | savedsearch "PAY-012 - Allowed CDE egress to a non-approved destination" | stats count AS findings | eval id="PAY-012", detection="Allowed CDE egress to a non-approved destination", severity="high", mitre="T1041 (Exfiltration Over C2 Channel)", tactic="Exfiltration", pci_dss="1.3.2, 1.4.2, 1.2.7" ]
 | eval status=if(findings>0, "FIRED", "clear")
- | where findings>0 | stats sum(findings) AS findings BY severity]]></query>
+ | where findings>0 | stats count AS detections BY severity | eval order=case(severity="critical",1, severity="high",2, severity="medium",3, true(),4) | sort order | fields severity detections]]></query>
             <earliest>$tok_time.earliest$</earliest><latest>$tok_time.latest$</latest></search>
-          <option name="charting.chart">pie</option>
+          <option name="charting.chart">bar</option>
           <option name="charting.legend.placement">bottom</option>
         </chart>
       </panel>
       <panel>
-        <title>Findings by ATT&amp;CK tactic (kill-chain order)</title>
+        <title>Detections fired, by ATT&amp;CK tactic (kill-chain order)</title>
         <chart>
           <search><query><![CDATA[| savedsearch "PAY-001 - Card testing on e-commerce merchant" | stats count AS findings | eval id="PAY-001", detection="Card testing on e-commerce merchant", severity="high", mitre="Fraud (no ATT&CK technique)", tactic="Fraud (no ATT&CK tactic)", pci_dss="6.4.2, 10.4.1, 12.10.1"
 | append [ | savedsearch "PAY-002 - Transactions routed to a non-approved payment host" | stats count AS findings | eval id="PAY-002", detection="Transactions routed to a non-approved payment host", severity="critical", mitre="T1565.002 (Transmitted Data Manipulation)", tactic="Impact", pci_dss="1.2.5, 11.5.2, 12.10.1" ]
@@ -157,7 +157,7 @@
 | append [ | savedsearch "PAY-011 - DNS tunnelling from a CDE host" | stats count AS findings | eval id="PAY-011", detection="DNS tunnelling from a CDE host", severity="critical", mitre="T1048.003 (Exfiltration Over Unencrypted Non-C2 Protocol (DNS))", tactic="Exfiltration", pci_dss="1.4.4, 10.4.1, 12.10.1" ]
 | append [ | savedsearch "PAY-012 - Allowed CDE egress to a non-approved destination" | stats count AS findings | eval id="PAY-012", detection="Allowed CDE egress to a non-approved destination", severity="high", mitre="T1041 (Exfiltration Over C2 Channel)", tactic="Exfiltration", pci_dss="1.3.2, 1.4.2, 1.2.7" ]
 | eval status=if(findings>0, "FIRED", "clear")
- | where findings>0 | stats sum(findings) AS findings BY tactic | eval order=case(tactic="Fraud (no ATT&CK tactic)",0, tactic="Initial Access",1, tactic="Execution",2, tactic="Persistence",3, tactic="Credential Access",4, tactic="Collection",5, tactic="Command and Control",6, tactic="Exfiltration",7, tactic="Impact",8) | sort order | fields tactic findings]]></query>
+ | where findings>0 | stats count AS detections BY tactic | eval order=case(tactic="Fraud (no ATT&CK tactic)",0, tactic="Initial Access",1, tactic="Execution",2, tactic="Persistence",3, tactic="Credential Access",4, tactic="Collection",5, tactic="Command and Control",6, tactic="Exfiltration",7, tactic="Impact",8) | sort order | fields tactic detections]]></query>
             <earliest>$tok_time.earliest$</earliest><latest>$tok_time.latest$</latest></search>
           <option name="charting.chart">bar</option>
           <option name="charting.legend.placement">bottom</option>
@@ -197,9 +197,9 @@
         </chart>
       </panel>
       <panel>
-        <title>E-commerce decline reasons - card-testing IP vs everyone else</title>
+        <title>E-commerce decline reasons (% of each source's declines) - card-testing IP vs everyone else</title>
         <chart>
-          <search><query><![CDATA[index=payment_soc sourcetype="kerame:pos:txn" channel=ecom response_code!="00" | eval source=if(client_ip="203.0.113.45","card-testing bot","other customers"), code=case(response_code="05","05 do not honor", response_code="14","14 invalid card", response_code="51","51 insufficient funds", response_code="54","54 expired card", true(), response_code) | chart count OVER code BY source]]></query>
+          <search><query><![CDATA[index=payment_soc sourcetype="kerame:pos:txn" channel=ecom response_code!="00" | eval source=if(client_ip="203.0.113.45","card-testing bot","other customers"), code=case(response_code="05","05 do not honor", response_code="14","14 invalid card", response_code="51","51 insufficient funds", response_code="54","54 expired card", true(), response_code) | stats count BY code source | eventstats sum(count) AS total BY source | eval pct=round(count/total*100,1) | xyseries code source pct]]></query>
             <earliest>$tok_time.earliest$</earliest><latest>$tok_time.latest$</latest></search>
           <option name="charting.chart">bar</option>
           <option name="charting.legend.placement">bottom</option>

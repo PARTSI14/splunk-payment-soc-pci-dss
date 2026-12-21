@@ -162,10 +162,6 @@ def panel_chart(title, query, ctype="line", extra=""):
       </panel>"""
 
 
-def panel_pie(title, query):
-    return panel_chart(title, query, "pie")
-
-
 def dashboard(dets):
     by_id = {d["id"]: d for d in dets}
     summary = []
@@ -188,13 +184,15 @@ def dashboard(dets):
                       "", [0], [GREEN, RED])],
         [panel_table("Detections - status (PCI DSS 10.4.1 daily review)", summary_q, 12)],
         [panel_table("Incident summary - attack timeline (one line per detection, in order of first evidence)", incident_summary(dets), 12)],
-        [panel_pie("Findings by severity", summary_q.replace("| table id detection severity status findings mitre pci_dss", "")
-                   + " | where findings>0 | stats sum(findings) AS findings BY severity"),
-         panel_chart("Findings by ATT&CK tactic (kill-chain order)", summary_q.replace("| table id detection severity status findings mitre pci_dss", "")
-                     + ' | where findings>0 | stats sum(findings) AS findings BY tactic'
+        [panel_chart("Detections fired, by severity", summary_q.replace("| table id detection severity status findings mitre pci_dss", "")
+                     + ' | where findings>0 | stats count AS detections BY severity'
+                     + ' | eval order=case(severity="critical",1, severity="high",2, severity="medium",3, true(),4)'
+                     + ' | sort order | fields severity detections', "bar"),
+         panel_chart("Detections fired, by ATT&CK tactic (kill-chain order)", summary_q.replace("| table id detection severity status findings mitre pci_dss", "")
+                     + ' | where findings>0 | stats count AS detections BY tactic'
                      + ' | eval order=case(tactic="Fraud (no ATT&CK tactic)",0, tactic="Initial Access",1, tactic="Execution",2, tactic="Persistence",3,'
                      + ' tactic="Credential Access",4, tactic="Collection",5, tactic="Command and Control",6, tactic="Exfiltration",7, tactic="Impact",8)'
-                     + ' | sort order | fields tactic findings', "bar")],
+                     + ' | sort order | fields tactic detections', "bar")],
         [panel_chart("Authorisations per hour - approved vs declined",
                      f'{T} | eval outcome=if(response_code="00","approved","declined") | timechart span=1h count BY outcome', "area",
                      '\n          <option name="charting.chart.stackMode">stacked</option>'),
@@ -205,10 +203,12 @@ def dashboard(dets):
                      'response_code="05","05 do not honor", response_code="14","14 invalid card", response_code="51","51 insufficient funds", '
                      'response_code="54","54 expired card", true(), response_code) | timechart span=1m count BY code', "column",
                      '\n          <option name="charting.chart.stackMode">stacked</option>'),
-         panel_chart("E-commerce decline reasons - card-testing IP vs everyone else",
+         panel_chart("E-commerce decline reasons (% of each source's declines) - card-testing IP vs everyone else",
                      f'{T} channel=ecom response_code!="00" | eval source=if(client_ip="203.0.113.45","card-testing bot","other customers"), '
                      'code=case(response_code="05","05 do not honor", response_code="14","14 invalid card", response_code="51","51 insufficient funds", '
-                     'response_code="54","54 expired card", true(), response_code) | chart count OVER code BY source', "bar")],
+                     'response_code="54","54 expired card", true(), response_code) | stats count BY code source '
+                     '| eventstats sum(count) AS total BY source | eval pct=round(count/total*100,1) '
+                     '| xyseries code source pct', "bar")],
         [panel_table("Card testing (PAY-001)", f"| savedsearch \"{by_id['PAY-001']['name']}\""),
          panel_table("Terminal payment-host changes (PAY-005)", f"| savedsearch \"{by_id['PAY-005']['name']}\"")],
         [panel_chart("TMS logins by result", 'index=payment_soc sourcetype="kerame:tms" event=login | timechart span=1h count BY result', "column",
