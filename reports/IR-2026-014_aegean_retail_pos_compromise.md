@@ -25,8 +25,8 @@ Separately, on 8 December, a card-testing bot ran 420 low-value authorisations a
 **Impact (estimated):**
 
 - **171 transactions (€4,658.21, 167 cards)** from terminal `T-ATH-009-02` went through the rogue relay `203.0.113.88:8443` between 10 Dec 07:03 and 13 Dec 18:44.
-- **32 transactions** at store `ATH-009` were processed on `POS-ATH-017` while the RAM scraper was running (12 Dec 06:00–07:55).
-- **About 4 KB** of data left in 150 DNS TXT queries to `cdn-sync-telemetry.example` (12 Dec 03:00–03:17). That is consistent with track data from the first night of scraping.
+- **32 transactions (€761.85, 32 cards)** at store `ATH-009` were processed on `POS-ATH-017` while the RAM scraper was running (12 Dec 06:00–07:48). They were staged in `mem.dat`.
+- **About 4 KB** of data left in 150 DNS TXT queries to `cdn-sync-telemetry.example` (12 Dec 03:00–03:17). The store was closed and **no card was processed on the host before that run**, so it most likely carried host reconnaissance or a test of the channel, not card data (see 3. Analysis).
 - **46 cards** were approved during the card-testing run and should be treated as confirmed valid by the fraudster.
 
 ## 2. Timeline (UTC)
@@ -65,6 +65,12 @@ but it could also be two actors renting the same hosting provider.
 
 **Why the card testing is treated as separate (medium confidence).** It comes from a different host (`.45`), it targets only
 the e-commerce channel, and it happened two days before the TMS takeover. No cards from the test run appear in store transactions.
+
+**Did the 32 scraped cards leave the network? Probably not yet (medium confidence).** Exfiltration ran once, at 03:00–03:17,
+when the store was closed: there are 0 transactions at `ATH-009` between 19:00 on 11 Dec and 03:18 on 12 Dec. The 32 cards were captured
+from 06:00 onwards and written to `mem.dat` (last write 07:30). No DNS exfiltration was seen after 03:17. The data was most likely still on
+the disk when the host was isolated, waiting for the next nightly run. This lowers the impact, but it does not change the response. The
+32 cards are still treated as compromised, because the memory image may show other channels, and `mem.dat` must be kept as evidence.
 
 **False positives ruled out.** The data has benign look-alikes that the detections correctly ignore:
 the EndpointGuard update service installed on all 24 POS hosts on 9 Dec (PAY-008 allow-list), the EndpointGuard scanner
