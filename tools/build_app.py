@@ -59,6 +59,8 @@ def savedsearches(dets):
                 f"alert.severity = {SEVERITY[d['severity']]}",
                 "alert.track = 1",
                 "display.general.type = statistics",
+                "display.page.search.tab = statistics",
+                "display.visualizations.show = 0",
                 ""]
     return "\n".join(out)
 
