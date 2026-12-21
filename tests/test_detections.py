@@ -268,8 +268,8 @@ def test_hunt001_attacker_infrastructure_pivot(regenerate):
     """Same logic as the SPL: regex every 203.0.113.x in the raw event, dedup per event, count per IP.
     The expected numbers were also confirmed in Splunk 9.4 on the sample data."""
     ip_re = re.compile(r"203\.0\.113\.\d{1,3}")
-    sources = {"pos_transactions.json": "aegean:pos:txn", "windows.json": "aegean:windows",
-               "dns.json": "aegean:dns", "tms.log": "aegean:tms", "firewall.log": "aegean:fw"}
+    sources = {"pos_transactions.json": "korvelo:pos:txn", "windows.json": "korvelo:windows",
+               "dns.json": "korvelo:dns", "tms.log": "korvelo:tms", "firewall.log": "korvelo:fw"}
     count, seen_in = defaultdict(int), defaultdict(set)
     for name, st in sources.items():
         with open(DATA / name, encoding="utf-8") as f:
@@ -279,8 +279,8 @@ def test_hunt001_attacker_infrastructure_pivot(regenerate):
                     seen_in[ip].add(st)
     assert dict(count) == {"203.0.113.45": 420, "203.0.113.53": 150, "203.0.113.66": 15,
                            "203.0.113.77": 60, "203.0.113.88": 172}
-    assert seen_in["203.0.113.66"] == {"aegean:fw", "aegean:windows"}
-    assert seen_in["203.0.113.88"] == {"aegean:pos:txn", "aegean:tms"}
+    assert seen_in["203.0.113.66"] == {"korvelo:fw", "korvelo:windows"}
+    assert seen_in["203.0.113.88"] == {"korvelo:pos:txn", "korvelo:tms"}
 
 
 def test_hunt001_blind_spot_encoded_powershell(win):

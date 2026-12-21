@@ -9,7 +9,7 @@ description: Many failed logins to the TMS admin portal from one source, followe
 false_positives: An admin who forgot the password after a reset. That shows a handful of failures from an internal IP, not dozens from the internet.
 response: Disable the account, force a password reset with MFA enrolment, review every config_change by that user since the success time, block the source IP.
 ```
-index=payment_soc sourcetype="aegean:tms" event=login
+index=payment_soc sourcetype="korvelo:tms" event=login
 | stats count(eval(result="failure")) AS failures
         count(eval(result="success")) AS successes
         min(_time) AS first_attempt

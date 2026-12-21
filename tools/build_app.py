@@ -176,8 +176,8 @@ def dashboard(dets):
         summary.append(part if i == 0 else f"| append [ {part} ]")
     summary_q = "\n".join(summary) + ("\n| eval status=if(findings>0, \"FIRED\", \"clear\")"
                                       "\n| table id detection severity status findings mitre pci_dss")
-    T = 'index=payment_soc sourcetype="aegean:pos:txn"'
-    W = 'index=payment_soc sourcetype="aegean:windows"'
+    T = 'index=payment_soc sourcetype="korvelo:pos:txn"'
+    W = 'index=payment_soc sourcetype="korvelo:windows"'
     rows = [
         [panel_single("Authorisations", f"{T} | stats count"),
          panel_single("Approval rate", f'{T} | stats count(eval(response_code="00")) AS ok count AS all | eval rate=round(ok/all*100,1) | fields rate', "%",
@@ -211,7 +211,7 @@ def dashboard(dets):
                      'response_code="54","54 expired card", true(), response_code) | chart count OVER code BY source', "bar")],
         [panel_table("Card testing (PAY-001)", f"| savedsearch \"{by_id['PAY-001']['name']}\""),
          panel_table("Terminal payment-host changes (PAY-005)", f"| savedsearch \"{by_id['PAY-005']['name']}\"")],
-        [panel_chart("TMS logins by result", 'index=payment_soc sourcetype="aegean:tms" event=login | timechart span=1h count BY result', "column",
+        [panel_chart("TMS logins by result", 'index=payment_soc sourcetype="korvelo:tms" event=login | timechart span=1h count BY result', "column",
                      '\n          <option name="charting.chart.stackMode">stacked</option>'),
          panel_table("TMS brute force (PAY-003) and risky logins (PAY-004)",
                      f"| savedsearch \"{by_id['PAY-003']['name']}\" | eval finding=\"PAY-003\" | append [| savedsearch \"{by_id['PAY-004']['name']}\" | eval finding=\"PAY-004\"] | table finding user src_ip failures successes success_time mfa off_hours")],
@@ -219,7 +219,7 @@ def dashboard(dets):
                      f'{W} EventCode=10 TargetImage="*pos.exe" | eval process=replace(SourceImage, "^.*[^A-Za-z0-9_.-]", "") '
                      '| timechart span=1h count BY process', "column"),
          panel_chart("CDE outbound connections by destination - approved vs not approved",
-                     'index=payment_soc sourcetype="aegean:fw" | where cidrmatch("10.20.0.0/16", src) '
+                     'index=payment_soc sourcetype="korvelo:fw" | where cidrmatch("10.20.0.0/16", src) '
                      '| lookup cde_egress_allowlist dst dport OUTPUT purpose '
                      '| eval destination=if(isnull(purpose), dst.":".dport." NOT APPROVED", purpose." (".dst.":".dport.")") '
                      '| chart count OVER destination BY action', "bar",
@@ -227,21 +227,21 @@ def dashboard(dets):
         [panel_table("POS memory access by non-allow-listed process (PAY-009)", f"| savedsearch \"{by_id['PAY-009']['name']}\""),
          panel_table("Persistence on CDE hosts (PAY-008)", f"| savedsearch \"{by_id['PAY-008']['name']}\"")],
         [panel_chart("DNS - average first-label length per CDE host",
-                     'index=payment_soc sourcetype="aegean:dns" | eval first_len=len(mvindex(split(query,"."),0)) | timechart span=1h avg(first_len) BY src_host limit=5 useother=f'),
+                     'index=payment_soc sourcetype="korvelo:dns" | eval first_len=len(mvindex(split(query,"."),0)) | timechart span=1h avg(first_len) BY src_host limit=5 useother=f'),
          panel_table("CDE egress outside the allow-list (PAY-012)", f"| savedsearch \"{by_id['PAY-012']['name']}\"")],
         [panel_table("PCI DSS 10.2 - log sources feeding the SOC",
                      'index=payment_soc | stats count AS events min(_time) AS first max(_time) AS last BY sourcetype '
                      '| eval first=strftime(first,"%F %T"), last=strftime(last,"%F %T"), '
-                     'pci_requirement=case(sourcetype="aegean:pos:txn","10.2.1 / 12.10.1 - transaction monitoring", '
-                     'sourcetype="aegean:tms","10.2.1.2 / 10.2.2 - admin actions on payment terminals", '
-                     'sourcetype="aegean:windows","10.2.1 / 11.5 - CDE system events and change detection", '
-                     'sourcetype="aegean:dns","10.2.1 / 1.4 - name resolution from the CDE", '
-                     'sourcetype="aegean:fw","1.3 / 1.4 / 10.2.1 - CDE network boundary")', 5)],
+                     'pci_requirement=case(sourcetype="korvelo:pos:txn","10.2.1 / 12.10.1 - transaction monitoring", '
+                     'sourcetype="korvelo:tms","10.2.1.2 / 10.2.2 - admin actions on payment terminals", '
+                     'sourcetype="korvelo:windows","10.2.1 / 11.5 - CDE system events and change detection", '
+                     'sourcetype="korvelo:dns","10.2.1 / 1.4 - name resolution from the CDE", '
+                     'sourcetype="korvelo:fw","1.3 / 1.4 / 10.2.1 - CDE network boundary")', 5)],
     ]
     body = "\n".join("    <row>\n" + "\n".join(r) + "\n    </row>" for r in rows)
     return f"""<form version="1.1" theme="dark">
   <!-- Generated by tools/build_app.py - do not edit by hand. -->
-  <label>Payment SOC - Aegean Retail (PCI DSS v4.0)</label>
+  <label>Payment SOC - Korvelo Retail (PCI DSS v4.0)</label>
   <description>Card fraud, terminal tampering and POS malware detections for a retail payment network. Synthetic data, 7-13 Dec 2026.</description>
   <fieldset submitButton="false">
     <input type="time" token="tok_time">

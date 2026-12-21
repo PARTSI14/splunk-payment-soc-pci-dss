@@ -8,19 +8,15 @@ I have spent 25+ years in payment and POS operations, watching attacks on card p
 This project looks at the same attacks from the SOC side. It covers things a generic SIEM lab usually leaves out:
 authorisation response codes, terminal management systems, payment-host routing and the PCI DSS requirements that apply to them.
 
-![Payment SOC dashboard in Splunk 9.4: 18,925 authorisations, all 12 detections fired, approval vs decline timeline, decline rate by merchant, card testing and terminal-tampering findings](docs/screenshots/dashboard.png)
-
-<sub>The dashboard running in Splunk Enterprise 9.4 (Docker) on the sample data. All 12 detections fire on the injected attacks and on nothing else.</sub>
-
 ## What is inside
 
 | | |
 |---|---|
-| [`generator/`](generator/generate_data.py) | Python generator for one week of logs from a fictional chain, *Aegean Retail*: 12 stores, 60 terminals, 24 POS workstations, 1 web shop. About 26,000 events across 5 sources, reproducible from a seed |
+| [`generator/`](generator/generate_data.py) | Python generator for one week of logs from a fictional chain, *Korvelo Retail*: 12 stores, 60 terminals, 24 POS workstations, 1 web shop. About 26,000 events across 5 sources, reproducible from a seed |
 | [`detections/`](detections/) | 12 SPL detections. Each has severity, ATT&CK, PCI DSS v4.0, false positives and response steps in its header |
 | [`hunts/`](hunts/) | Hunting queries for the investigation after a detection fires, with expected results and known blind spots |
 | [`splunk_app/payment_soc/`](splunk_app/payment_soc/) | Ready-to-install Splunk app: index, sourcetypes, lookups (allow-lists), saved searches and a SOC dashboard with 23 panels: KPIs, detection status, an incident summary that rebuilds the attack timeline from all 12 detections, findings by severity and ATT&CK tactic, the card-testing burst minute by minute, POS memory access and CDE egress |
-| [`reports/`](reports/IR-2026-014_aegean_retail_pos_compromise.md) | Incident report IR-2026-014, written as an L2 escalation: timeline, root cause, analysis, detection and response metrics (dwell time, avoidable exposure), IOCs, containment, notifications, lessons learned |
+| [`reports/`](reports/IR-2026-014_korvelo_retail_pos_compromise.md) | Incident report IR-2026-014, written as an L2 escalation: timeline, root cause, analysis, detection and response metrics (dwell time, avoidable exposure), IOCs, containment, notifications, lessons learned |
 | [`reports/REMEDIATION_PLAN.md`](reports/REMEDIATION_PLAN.md) | 30 remediation actions in 4 priorities (24 h to 90 days), each with an owner, a PCI DSS v4.0 requirement, the root cause it closes and a search that proves it works |
 | [`docs/DETECTIONS.md`](docs/DETECTIONS.md) | Detection catalogue with the full SPL |
 | [`layers/`](layers/payment_soc_attack_layer.json) | ATT&CK Navigator layer |
@@ -70,7 +66,7 @@ terminal config changes with change tickets. The tests check that none of them f
 Example: PAY-009, the RAM-scraper detection.
 
 ```text
-index=payment_soc sourcetype="aegean:windows" EventCode=10 TargetImage="*pos.exe"
+index=payment_soc sourcetype="korvelo:windows" EventCode=10 TargetImage="*pos.exe"
 | where NOT match(SourceImage, "(?i)Program Files.EndpointGuard.egscan.exe$")
 | stats count AS accesses values(GrantedAccess) AS granted_access min(_time) AS first_seen max(_time) AS last_seen
         BY Computer SourceImage TargetImage
@@ -117,7 +113,7 @@ Open http://localhost:8000, log in as `admin`, and open the **Payment SOC (PCI D
 (7–13 Dec 2026). The saved searches run over *All time*.
 
 **Check that it works.** In *Search & Reporting* run `index=payment_soc | stats count BY sourcetype`. You should get
-aegean:pos:txn 18,925 · aegean:fw 4,714 · aegean:windows 1,695 · aegean:dns 822 · aegean:tms 107.
+korvelo:pos:txn 18,925 · korvelo:fw 4,714 · korvelo:windows 1,695 · korvelo:dns 822 · korvelo:tms 107.
 Then open each detection under *Settings → Searches, reports, and alerts* (filter on `PAY-`) and click *Run*:
 
 | Detection | Expected rows | What you should see |
@@ -140,11 +136,11 @@ in `sample_data/` with *Settings → Add Data → Upload*. Use index `payment_so
 
 | File | Sourcetype |
 |---|---|
-| pos_transactions.json | `aegean:pos:txn` |
-| windows.json | `aegean:windows` |
-| dns.json | `aegean:dns` |
-| tms.log | `aegean:tms` |
-| firewall.log | `aegean:fw` |
+| pos_transactions.json | `korvelo:pos:txn` |
+| windows.json | `korvelo:windows` |
+| dns.json | `korvelo:dns` |
+| tms.log | `korvelo:tms` |
+| firewall.log | `korvelo:fw` |
 
 **Tests only** (no Splunk needed):
 

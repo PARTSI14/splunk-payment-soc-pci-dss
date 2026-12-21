@@ -9,7 +9,7 @@ description: RDP (logon type 10) into a POS workstation straight from the intern
 false_positives: A vendor support session that was approved and scheduled. It should still come through the jump host, not directly.
 response: Kill the session, disable the account, close the firewall rule that allowed it, then run PAY-007 to PAY-012 on the same host for follow-on activity.
 ```
-index=payment_soc sourcetype="aegean:windows" EventCode IN (4624, 4625) LogonType=10
+index=payment_soc sourcetype="korvelo:windows" EventCode IN (4624, 4625) LogonType=10
 | where NOT (cidrmatch("10.0.0.0/8", IpAddress) OR cidrmatch("172.16.0.0/12", IpAddress) OR cidrmatch("192.168.0.0/16", IpAddress))
 | stats count(eval(EventCode=4625)) AS failed count(eval(EventCode=4624)) AS succeeded
         min(_time) AS first_seen max(_time) AS last_seen BY Computer IpAddress TargetUserName

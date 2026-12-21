@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-Synthetic log generator for a fictional retail payment network ("Aegean Retail Group").
+Synthetic log generator for a fictional retail payment network ("Korvelo Retail Group").
 
 Produces one week of logs (2026-12-07 to 2026-12-13, UTC) for five data sources:
 
-  sample_data/pos_transactions.json   POS and e-commerce authorisations   sourcetype=aegean:pos:txn
-  sample_data/tms.log                 Terminal Management System audit    sourcetype=aegean:tms
-  sample_data/windows.json            Security / System / Sysmon / PS     sourcetype=aegean:windows
-  sample_data/dns.json                DNS queries seen by the CDE network sensor   sourcetype=aegean:dns
-  sample_data/firewall.log            CDE perimeter firewall              sourcetype=aegean:fw
+  sample_data/pos_transactions.json   POS and e-commerce authorisations   sourcetype=korvelo:pos:txn
+  sample_data/tms.log                 Terminal Management System audit    sourcetype=korvelo:tms
+  sample_data/windows.json            Security / System / Sysmon / PS     sourcetype=korvelo:windows
+  sample_data/dns.json                DNS queries seen by the CDE network sensor   sourcetype=korvelo:dns
+  sample_data/firewall.log            CDE perimeter firewall              sourcetype=korvelo:fw
 
 Three attack scenarios are injected on top of a realistic baseline, plus benign
 "false-positive traps" that a careless detection would fire on.
@@ -154,8 +154,8 @@ class Gen:
                 ip = host_ip(h)
                 boot = START + timedelta(days=day, hours=5, minutes=self.r.randint(40, 55))
                 self.add_win(boot, h, "Microsoft-Windows-Sysmon/Operational", 1,
-                             Image="C:\\AegeanPOS\\pos.exe", ParentImage="C:\\Windows\\explorer.exe",
-                             CommandLine="\"C:\\AegeanPOS\\pos.exe\" /store", User=f"AEGEAN\\cashier{h[-3:]}")
+                             Image="C:\\KorveloPOS\\pos.exe", ParentImage="C:\\Windows\\explorer.exe",
+                             CommandLine="\"C:\\KorveloPOS\\pos.exe\" /store", User=f"KORVELO\\cashier{h[-3:]}")
                 # IT inventory script (benign PowerShell, not encoded)
                 t = boot + timedelta(minutes=10)
                 self.add_win(t, h, "Microsoft-Windows-Sysmon/Operational", 1,
@@ -169,12 +169,12 @@ class Gen:
                 # POS application logs
                 for k in range(3):
                     self.add_win(boot + timedelta(hours=4 * k + 1), h, "Microsoft-Windows-Sysmon/Operational", 11,
-                                 Image="C:\\AegeanPOS\\pos.exe",
-                                 TargetFilename=f"C:\\AegeanPOS\\logs\\pos_{(START + timedelta(days=day)):%Y%m%d}_{k}.log")
+                                 Image="C:\\KorveloPOS\\pos.exe",
+                                 TargetFilename=f"C:\\KorveloPOS\\logs\\pos_{(START + timedelta(days=day)):%Y%m%d}_{k}.log")
                 # FP trap: endpoint security agent scans pos.exe memory (allow-listed)
                 self.add_win(boot + timedelta(hours=2), h, "Microsoft-Windows-Sysmon/Operational", 10,
                              SourceImage="C:\\Program Files\\EndpointGuard\\egscan.exe",
-                             TargetImage="C:\\AegeanPOS\\pos.exe", GrantedAccess="0x1000")
+                             TargetImage="C:\\KorveloPOS\\pos.exe", GrantedAccess="0x1000")
                 # cashier logon
                 self.add_win(boot - timedelta(minutes=2), h, "Security", 4624, TargetUserName=f"cashier{h[-3:]}",
                              LogonType=2, IpAddress="-")
@@ -187,7 +187,7 @@ class Gen:
                 self.add_fw(boot + timedelta(minutes=1), ip, "10.10.0.20", 443, "allowed", "CDE-TMS",
                             self.r.randint(1000, 9000))
                 # DNS baseline
-                for q in ["tms.aegean.local", "wsus.aegean.local", "time.aegean.local", "payswitch.aegean.local"]:
+                for q in ["tms.korvelo.local", "wsus.korvelo.local", "time.korvelo.local", "payswitch.korvelo.local"]:
                     self.add_dns(boot + timedelta(minutes=self.r.randint(0, 30)), h, q)
                 # a blocked attempt by Windows to reach the internet (benign, blocked by default deny)
                 if self.r.random() < 0.3:
@@ -278,7 +278,7 @@ class Gen:
         s = t + timedelta(minutes=1)
         end = datetime(2026, 12, 12, 8, 0, 0, tzinfo=timezone.utc)
         while s < end:
-            self.add_win(s, h, sysmon, 10, SourceImage=mal, TargetImage="C:\\AegeanPOS\\pos.exe", GrantedAccess="0x1010")
+            self.add_win(s, h, sysmon, 10, SourceImage=mal, TargetImage="C:\\KorveloPOS\\pos.exe", GrantedAccess="0x1010")
             if s.minute % 30 < 5:
                 self.add_win(s + timedelta(seconds=3), h, sysmon, 11, Image=mal,
                              TargetFilename="C:\\ProgramData\\Microsoft\\Crypto\\tmp\\mem.dat")
