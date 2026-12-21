@@ -4,10 +4,11 @@
 |---|---|
 | **Classification** | Confirmed card-data compromise (PCI DSS 12.10) |
 | **Severity** | Critical |
-| **Status** | Contained, eradication in progress |
+| **Status** | Contained, eradication in progress. Remediation tracked in [REMEDIATION_PLAN.md](REMEDIATION_PLAN.md) |
 | **Analyst** | Stelios Partsinevelos, SOC L2 |
 | **Data** | Synthetic lab data, `index=payment_soc`, 7–13 Dec 2026 (UTC) |
-| **Detections that fired** | PAY-001, PAY-002, PAY-003, PAY-004, PAY-005, PAY-006, PAY-007, PAY-008, PAY-009, PAY-010, PAY-011, PAY-012 |
+| **Detections that fired** | All 12 (PAY-001 to PAY-012), plus hunt HUNT-001. Each one verified in Splunk Enterprise 9.4 |
+| **Version** | 1.1 (21 Dec 2026): exfiltration scope corrected, root cause, response metrics and remediation plan added |
 
 > This report describes a fictional company and a simulated attack. It is written the way a real
 > L2 escalation would be, so that the reasoning and the SPL can be checked against the data in this repository.
@@ -26,8 +27,9 @@ Separately, on 8 December, a card-testing bot ran 420 low-value authorisations a
 
 - **171 transactions (€4,658.21, 167 cards)** from terminal `T-ATH-009-02` went through the rogue relay `203.0.113.88:8443` between 10 Dec 07:03 and 13 Dec 18:44.
 - **32 transactions (€761.85, 32 cards)** at store `ATH-009` were processed on `POS-ATH-017` while the RAM scraper was running (12 Dec 06:00–07:48). They were staged in `mem.dat`.
-- **About 4 KB** of data left in 150 DNS TXT queries to `cdn-sync-telemetry.example` (12 Dec 03:00–03:17). The store was closed and **no card was processed on the host before that run**, so it most likely carried host reconnaissance or a test of the channel, not card data (see 3. Analysis).
+- **About 4 KB** of data left in 150 DNS TXT queries to `cdn-sync-telemetry.example` (12 Dec 03:00–03:17). The store was closed and **no card was processed on the host before that run**, so it most likely carried host reconnaissance or a test of the channel, not card data (see 4. Analysis).
 - **46 cards** were approved during the card-testing run and should be treated as confirmed valid by the fraudster.
+- **237 unique cards in total** (167 + 32 + 46, minus 8 cards that were both relayed and scraped at store `ATH-009`).
 
 ## 2. Timeline (UTC)
 
@@ -52,7 +54,21 @@ Separately, on 8 December, a card-testing bot ran 420 low-value authorisations a
 | 12 Dec 03:00:04 | 150 DNS TXT queries with 48–62 character hex labels to `*.t.cdn-sync-telemetry.example`, sent by `svchostw.exe` | aegean:dns, Sysmon 22 | PAY-011 |
 | 12 Dec 07:55:03 | Last memory access seen | Sysmon 10 | PAY-009 |
 
-## 3. Analysis
+## 3. Root cause
+
+The two intrusions had different entry points, but the same underlying problem: **controls existed on paper and were not enforced.**
+
+| # | Root cause | Enabled | PCI DSS v4.0 |
+|---|---|---|---|
+| RC1 | TMS admin portal reachable from the internet, `admin` account with no MFA and no lockout | TMS takeover after 57 guesses (PAY-003, PAY-004) | 1.4.1, 8.3.4, 8.4.2 |
+| RC2 | TMS accepts `host_endpoint` changes with no change ticket and no approval | Terminal re-pointed to a rogue relay in under 3 minutes (PAY-005) | 6.5.1, 11.5.2 |
+| RC3 | Temporary firewall rule `VENDOR-RDP-TEMP` never removed: inbound RDP to the CDE, outbound HTTP and DNS to the internet | RDP into the POS host, payload download, DNS exfiltration (PAY-006, PAY-012) | 1.2.7, 1.3.1, 1.3.2 |
+| RC4 | Shared vendor account `support` with a weak password on POS hosts | Password guessed in 9 attempts (PAY-006) | 8.2.2, 8.3.6, 8.6 |
+| RC5 | No application allow-listing on POS hosts | Unknown binary ran from `C:\ProgramData` as a service (PAY-008, PAY-010) | 5.2, 11.5.2 |
+| RC6 | Detections ran as a daily review, not as real-time alerts, and the first escalation was not pivoted across all log sources | The relay kept running for 34 hours after the POS host was isolated (see 5) | 10.4.1, 12.10.1 |
+| RC7 | E-commerce checkout had no bot protection or velocity limits | 420 card-testing attempts in 28 minutes (PAY-001) | 6.4.2 |
+
+## 4. Analysis
 
 **How the detections link up.** PAY-003, PAY-004 and PAY-005 on their own would already justify an
 escalation. Together with PAY-002 they show the whole chain: account takeover, then tampering, then card traffic going
@@ -77,7 +93,28 @@ the EndpointGuard update service installed on all 24 POS hosts on 9 Dec (PAY-008
 reading `pos.exe` memory with `0x1000` (PAY-009 allow-list), the daily `-ExecutionPolicy Bypass -File inventory.ps1` run
 (not encoded, so PAY-007 ignores it), and three config changes with change tickets by `it.ops` in working hours (not `host_endpoint`, so PAY-005 ignores them).
 
-## 4. Indicators of compromise
+**Corroboration.** Each key finding is backed by at least two independent sources: the encoded PowerShell (Sysmon 1)
+by the decoded script block (4104); the C2 download (Sysmon 3) by the firewall; the DNS exfiltration (DNS sensor) by the firewall,
+where 4.1 KB of payload equals 20.8 KB on the wire once protocol overhead is added; the rogue relay (TMS change) by the routing field in
+every transaction. HUNT-001 pivots on `203.0.113.0/24` across all sources and finds the same five addresses.
+
+## 5. Detection and response metrics
+
+| Intrusion | Started | First detectable | Contained | Dwell time | Avoidable exposure |
+|---|---|---|---|---|---|
+| Card testing | 08 Dec 03:10 | 08 Dec 03:30 (PAY-001, first 30-min bucket) | 08 Dec (block IP and device) | ~1 hour | 46 cards confirmed valid |
+| TMS takeover and relay | 10 Dec 01:52 | 10 Dec 02:04 (PAY-003/004), 02:07 (PAY-005) | 13 Dec ~19:00 (terminal pulled) | **~3.7 days** | 171 transactions, €4,658.21 |
+| POS RAM scraper | 11 Dec 22:03 | 11 Dec 22:05 (PAY-006) | 12 Dec ~08:00 (host isolated) | ~10 hours | 32 cards scraped, not yet exfiltrated |
+
+**The most expensive gap is the time between the two containments.** When `POS-ATH-017` was isolated on the morning of 12 Dec, the
+attacker's network (`203.0.113.0/24`) was already known. Running HUNT-001 at that moment would have found the TMS change and the relay.
+Instead the relay ran for another 34 hours: **78 more transactions (€1,977.72, 78 cards)**. That is 46% of the relay's transactions (42% of the amount), and it
+was avoidable. A pivot on every new attacker IP across all sources is now a mandatory step in the L2 playbook (remediation R-21).
+
+If PAY-005 had been a real-time alert, the relay would have been stopped before the store opened on 10 Dec and **none** of the 171
+transactions would have gone through it.
+
+## 6. Indicators of compromise
 
 | Type | Value | Context |
 |---|---|---|
@@ -93,28 +130,26 @@ reading `pos.exe` memory with `0x1000` (PAY-009 allow-list), the daily `-Executi
 | Task | \Microsoft\Windows\Sync\TelemetrySync | Persistence |
 | Device | fp-9a1c44e0 | Card-testing browser fingerprint |
 
-## 5. Containment, eradication, recovery
+## 7. Containment, eradication, recovery
 
 **Done (containment):**
-1. Took `T-ATH-009-02` out of service and pushed the approved `host_endpoint` back through the TMS.
-2. Disabled the TMS `admin` account. Restricted the TMS portal to `10.10.0.0/16`.
-3. Isolated `POS-ATH-017` from the network. Kept the memory image and disk for forensics.
+1. 12 Dec ~08:00: isolated `POS-ATH-017` from the network. Kept the memory image, the disk and `mem.dat` for forensics.
+2. 13 Dec ~19:00: took `T-ATH-009-02` out of service and pushed the approved `host_endpoint` back through the TMS.
+3. Disabled the TMS `admin` account. Restricted the TMS portal to `10.10.0.0/16`.
 4. Removed firewall rule `VENDOR-RDP-TEMP`. Blocked 203.0.113.0/24 and `cdn-sync-telemetry.example`.
 5. Blocked `203.0.113.45` and `fp-9a1c44e0` on the e-commerce payment page. Turned on 3-D Secure challenge for low-value transactions.
 
-**To do (eradication and recovery):**
-1. Rebuild `POS-ATH-017` from a known-good image. Do not clean it in place.
-2. Hunt for `svchostw.exe`, the service and the task on the other 23 POS hosts. The data in this lab shows nothing, but production needs a real sweep.
-3. Enrol every TMS account in MFA and enable lockout after 10 failed attempts (PCI DSS 8.3.4).
-4. Review every TMS change since 1 Dec against change tickets.
+**Eradication, recovery and hardening:** 30 actions with owners, deadlines and a verification search for each are in
+**[REMEDIATION_PLAN.md](REMEDIATION_PLAN.md)**. The ones due within 24 hours are: rebuild `POS-ATH-017` from a known-good image, sweep the
+other 23 POS hosts for the IOCs, reset every TMS and vendor credential, and confirm the `host_endpoint` of all 60 terminals.
 
-## 6. Notifications
+## 8. Notifications
 
-- **Acquirer and card brands:** within 24 hours of confirmation, with the list of `pan_token` values affected (167 + 32 + 46). The tokens map to PANs only inside the tokenisation vault.
+- **Acquirer and card brands:** within 24 hours of confirmation, with the list of 237 unique `pan_token` values affected. The tokens map to PANs only inside the tokenisation vault.
 - **PCI Forensic Investigator (PFI):** required for a confirmed card-data compromise.
 - **Data protection authority (GDPR Art. 33):** within 72 hours if cardholder personal data is assessed as at risk.
 
-## 7. Lessons learned
+## 9. Lessons learned
 
 | Gap | PCI DSS v4.0 | Fix |
 |---|---|---|
@@ -123,3 +158,4 @@ reading `pos.exe` memory with `0x1000` (PAY-009 allow-list), the daily `-Executi
 | Terminal config changes not tied to change tickets | 6.5.1, 11.5.2 | TMS rejects changes without a ticket ID. PAY-005 as a real-time alert |
 | DNS from CDE hosts resolved external names | 1.4.4 | CDE resolver only forwards internal and allow-listed zones |
 | E-commerce page had no bot protection | 6.4.2 | WAF bot rules, velocity limits per device and IP |
+| Detections reviewed once a day, no pivot after the first escalation | 10.4.1, 12.10.1 | Critical detections as real-time alerts, HUNT-001 mandatory in the L2 playbook |

@@ -20,7 +20,8 @@ authorisation response codes, terminal management systems, payment-host routing 
 | [`detections/`](detections/) | 12 SPL detections. Each has severity, ATT&CK, PCI DSS v4.0, false positives and response steps in its header |
 | [`hunts/`](hunts/) | Hunting queries for the investigation after a detection fires, with expected results and known blind spots |
 | [`splunk_app/payment_soc/`](splunk_app/payment_soc/) | Ready-to-install Splunk app: index, sourcetypes, lookups (allow-lists), saved searches and a SOC dashboard with 23 panels: KPIs, detection status, an incident summary that rebuilds the attack timeline from all 12 detections, findings by severity and ATT&CK tactic, the card-testing burst minute by minute, POS memory access and CDE egress |
-| [`reports/`](reports/IR-2026-014_aegean_retail_pos_compromise.md) | Incident report IR-2026-014, written as an L2 escalation: timeline, analysis, IOCs, containment, notifications, lessons learned |
+| [`reports/`](reports/IR-2026-014_aegean_retail_pos_compromise.md) | Incident report IR-2026-014, written as an L2 escalation: timeline, root cause, analysis, detection and response metrics (dwell time, avoidable exposure), IOCs, containment, notifications, lessons learned |
+| [`reports/REMEDIATION_PLAN.md`](reports/REMEDIATION_PLAN.md) | 30 remediation actions in 4 priorities (24 h to 90 days), each with an owner, a PCI DSS v4.0 requirement, the root cause it closes and a search that proves it works |
 | [`docs/DETECTIONS.md`](docs/DETECTIONS.md) | Detection catalogue with the full SPL |
 | [`layers/`](layers/payment_soc_attack_layer.json) | ATT&CK Navigator layer |
 | [`tests/`](tests/test_detections.py) | Logic tests for every detection and hunt, run in GitHub Actions on every commit |
