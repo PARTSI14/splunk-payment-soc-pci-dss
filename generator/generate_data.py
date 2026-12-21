@@ -7,7 +7,7 @@ Produces one week of logs (2026-12-07 to 2026-12-13, UTC) for five data sources:
   sample_data/pos_transactions.json   POS and e-commerce authorisations   sourcetype=aegean:pos:txn
   sample_data/tms.log                 Terminal Management System audit    sourcetype=aegean:tms
   sample_data/windows.json            Security / System / Sysmon / PS     sourcetype=aegean:windows
-  sample_data/dns.json                Internal resolver query log         sourcetype=aegean:dns
+  sample_data/dns.json                DNS queries seen by the CDE network sensor   sourcetype=aegean:dns
   sample_data/firewall.log            CDE perimeter firewall              sourcetype=aegean:fw
 
 Three attack scenarios are injected on top of a realistic baseline, plus benign
