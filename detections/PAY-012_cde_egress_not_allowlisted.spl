@@ -9,7 +9,7 @@ description: The cardholder data environment should only talk to the payment swi
 false_positives: Blocked traffic is not flagged. Allowed traffic to a new approved service will fire until it is added to the cde_egress_allowlist lookup.
 response: Find and remove the firewall rule shown in rules (here a temporary vendor rule that was never removed), then check the hosts for PAY-007 to PAY-011.
 ```
-index=payment_soc sourcetype="korvelo:fw" action=allowed
+index=payment_soc sourcetype="kerame:fw" action=allowed
 | where cidrmatch("10.20.0.0/16", src)
 | lookup cde_egress_allowlist dst dport OUTPUT purpose
 | where isnull(purpose)

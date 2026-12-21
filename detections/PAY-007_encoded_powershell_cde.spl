@@ -9,6 +9,6 @@ description: PowerShell started with -EncodedCommand (or any short form of it) h
 false_positives: Some management agents use encoded commands. Allow-list them by ParentImage, never by the command line itself.
 response: Decode the base64 (UTF-16LE) in CyberChef, pull the matching 4104 script block, isolate the host if it downloads or runs anything.
 ```
-index=payment_soc sourcetype="korvelo:windows" EventCode=1 Image="*powershell.exe"
+index=payment_soc sourcetype="kerame:windows" EventCode=1 Image="*powershell.exe"
 | regex CommandLine="(?i)\s-e[a-z]*\s+[A-Za-z0-9+/=]{20,}"
 | table _time Computer User ParentImage CommandLine

@@ -9,7 +9,7 @@ description: Administrative access to the TMS should only come from the manageme
 false_positives: A remote admin working through the VPN gets an address outside 10.10.0.0/16. Add the VPN pool to the trusted ranges.
 response: Confirm with the account owner. If they did not log in, treat as PAY-003. In any case enforce MFA and restrict the portal to the management network.
 ```
-index=payment_soc sourcetype="korvelo:tms" event=login result=success
+index=payment_soc sourcetype="kerame:tms" event=login result=success
 | eval internal=if(cidrmatch("10.10.0.0/16", src_ip), "yes", "no")
 | where internal="no" OR mfa="not_enrolled"
 | eval hour=tonumber(strftime(_time,"%H")), off_hours=if(hour<6 OR hour>=19, "yes", "no")

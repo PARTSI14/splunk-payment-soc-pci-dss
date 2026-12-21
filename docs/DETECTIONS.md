@@ -28,7 +28,7 @@ A bot tries hundreds of stolen card numbers with tiny amounts to find the ones t
 **Response:** Block client_ip and device_id at the WAF / payment page, enable 3-D Secure or CAPTCHA for the merchant, send the approved pan_tokens to the fraud team for card re-issue.
 
 ```text
-index=payment_soc sourcetype="korvelo:pos:txn" channel=ecom
+index=payment_soc sourcetype="kerame:pos:txn" channel=ecom
 | bin _time span=30m
 | stats count AS attempts
         count(eval(response_code!="00")) AS declines
@@ -53,7 +53,7 @@ Every POS authorisation should go to the approved payment switch. A terminal sen
 **Response:** Take the terminal out of service, restore the approved host_endpoint through the TMS, check the TMS audit log for who changed it (see PAY-005), notify the acquirer.
 
 ```text
-index=payment_soc sourcetype="korvelo:pos:txn" channel=pos
+index=payment_soc sourcetype="kerame:pos:txn" channel=pos
 | lookup approved_payment_hosts host_endpoint OUTPUT approved
 | where isnull(approved)
 | stats count AS txns sum(amount) AS amount_eur min(_time) AS first_seen max(_time) AS last_seen
@@ -72,7 +72,7 @@ Many failed logins to the TMS admin portal from one source, followed by a succes
 **Response:** Disable the account, force a password reset with MFA enrolment, review every config_change by that user since the success time, block the source IP.
 
 ```text
-index=payment_soc sourcetype="korvelo:tms" event=login
+index=payment_soc sourcetype="kerame:tms" event=login
 | stats count(eval(result="failure")) AS failures
         count(eval(result="success")) AS successes
         min(_time) AS first_attempt
@@ -93,7 +93,7 @@ Administrative access to the TMS should only come from the management subnet and
 **Response:** Confirm with the account owner. If they did not log in, treat as PAY-003. In any case enforce MFA and restrict the portal to the management network.
 
 ```text
-index=payment_soc sourcetype="korvelo:tms" event=login result=success
+index=payment_soc sourcetype="kerame:tms" event=login result=success
 | eval internal=if(cidrmatch("10.10.0.0/16", src_ip), "yes", "no")
 | where internal="no" OR mfa="not_enrolled"
 | eval hour=tonumber(strftime(_time,"%H")), off_hours=if(hour<6 OR hour>=19, "yes", "no")
@@ -111,7 +111,7 @@ The host_endpoint parameter tells a terminal where to send authorisations. Chang
 **Response:** Revert the parameter and push the config, find out how the attacker reached the TMS, list all transactions from the terminal since the change (PAY-002) and hand them to the fraud team.
 
 ```text
-index=payment_soc sourcetype="korvelo:tms" event=config_change parameter=host_endpoint
+index=payment_soc sourcetype="kerame:tms" event=config_change parameter=host_endpoint
 | lookup approved_payment_hosts host_endpoint AS new_value OUTPUT approved
 | eval severity=if(isnull(approved) OR change_ticket="none", "critical", "medium")
 | table _time user src_ip terminal_id old_value new_value change_ticket severity
@@ -128,7 +128,7 @@ RDP (logon type 10) into a POS workstation straight from the internet. Remote-su
 **Response:** Kill the session, disable the account, close the firewall rule that allowed it, then run PAY-007 to PAY-012 on the same host for follow-on activity.
 
 ```text
-index=payment_soc sourcetype="korvelo:windows" EventCode IN (4624, 4625) LogonType=10
+index=payment_soc sourcetype="kerame:windows" EventCode IN (4624, 4625) LogonType=10
 | where NOT (cidrmatch("10.0.0.0/8", IpAddress) OR cidrmatch("172.16.0.0/12", IpAddress) OR cidrmatch("192.168.0.0/16", IpAddress))
 | stats count(eval(EventCode=4625)) AS failed count(eval(EventCode=4624)) AS succeeded
         min(_time) AS first_seen max(_time) AS last_seen BY Computer IpAddress TargetUserName
@@ -147,7 +147,7 @@ PowerShell started with -EncodedCommand (or any short form of it) hides what it 
 **Response:** Decode the base64 (UTF-16LE) in CyberChef, pull the matching 4104 script block, isolate the host if it downloads or runs anything.
 
 ```text
-index=payment_soc sourcetype="korvelo:windows" EventCode=1 Image="*powershell.exe"
+index=payment_soc sourcetype="kerame:windows" EventCode=1 Image="*powershell.exe"
 | regex CommandLine="(?i)\s-e[a-z]*\s+[A-Za-z0-9+/=]{20,}"
 | table _time Computer User ParentImage CommandLine
 ```
@@ -163,7 +163,7 @@ Malware on POS systems usually survives reboots as a service or a scheduled task
 **Response:** Check the binary path and hash, compare with other POS hosts, isolate the host if the binary is unknown.
 
 ```text
-index=payment_soc sourcetype="korvelo:windows" EventCode IN (7045, 4698)
+index=payment_soc sourcetype="kerame:windows" EventCode IN (7045, 4698)
 | eval artifact=coalesce(ServiceName, TaskName), path=coalesce(ImagePath, TaskContent),
        kind=if(EventCode=7045, "service", "scheduled task")
 | where NOT match(path, "(?i)Program Files.EndpointGuard.")
@@ -181,7 +181,7 @@ Card data is briefly in clear text in the memory of the POS application. RAM scr
 **Response:** Isolate the host now, keep a memory image (Volatility), treat all cards used on that host since first_seen as compromised.
 
 ```text
-index=payment_soc sourcetype="korvelo:windows" EventCode=10 TargetImage="*pos.exe"
+index=payment_soc sourcetype="kerame:windows" EventCode=10 TargetImage="*pos.exe"
 | where NOT match(SourceImage, "(?i)Program Files.EndpointGuard.egscan.exe$")
 | stats count AS accesses values(GrantedAccess) AS granted_access min(_time) AS first_seen max(_time) AS last_seen
         BY Computer SourceImage TargetImage
@@ -199,7 +199,7 @@ Attackers drop tools and stage stolen data in folders that every user can write 
 **Response:** Get the hash of the file, check it in VirusTotal, look at the process that wrote it and its parent.
 
 ```text
-index=payment_soc sourcetype="korvelo:windows" EventCode=11
+index=payment_soc sourcetype="kerame:windows" EventCode=11
 | where match(TargetFilename, "(?i)^C:.(ProgramData|Windows.Temp|Users.Public|Users.[^.]+.AppData.Local.Temp).+[.](exe|dll|ps1|bat|dat)$")
 | stats count min(_time) AS first_seen max(_time) AS last_seen BY Computer Image TargetFilename
 | eval first_seen=strftime(first_seen,"%F %T"), last_seen=strftime(last_seen,"%F %T")
@@ -216,7 +216,7 @@ Stolen card data hidden in DNS queries: long, random-looking first labels and ma
 **Response:** Block the parent domain on the resolver and firewall, find the process that sent the queries (Sysmon 22), estimate how much data left (queries x label length).
 
 ```text
-index=payment_soc sourcetype="korvelo:dns"
+index=payment_soc sourcetype="kerame:dns"
 | eval labels=split(query, "."), n=mvcount(labels),
        parent=mvindex(labels, n-2).".".mvindex(labels, n-1),
        first_len=len(mvindex(labels, 0))
@@ -238,7 +238,7 @@ The cardholder data environment should only talk to the payment switch, the TMS 
 **Response:** Find and remove the firewall rule shown in rules (here a temporary vendor rule that was never removed), then check the hosts for PAY-007 to PAY-011.
 
 ```text
-index=payment_soc sourcetype="korvelo:fw" action=allowed
+index=payment_soc sourcetype="kerame:fw" action=allowed
 | where cidrmatch("10.20.0.0/16", src)
 | lookup cde_egress_allowlist dst dport OUTPUT purpose
 | where isnull(purpose)

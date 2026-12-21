@@ -9,7 +9,7 @@ description: Malware on POS systems usually survives reboots as a service or a s
 false_positives: Software rollouts. The EndpointGuard update service is allow-listed. Anything else should match an approved change.
 response: Check the binary path and hash, compare with other POS hosts, isolate the host if the binary is unknown.
 ```
-index=payment_soc sourcetype="korvelo:windows" EventCode IN (7045, 4698)
+index=payment_soc sourcetype="kerame:windows" EventCode IN (7045, 4698)
 | eval artifact=coalesce(ServiceName, TaskName), path=coalesce(ImagePath, TaskContent),
        kind=if(EventCode=7045, "service", "scheduled task")
 | where NOT match(path, "(?i)Program Files.EndpointGuard.")

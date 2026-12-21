@@ -18,3 +18,8 @@ jobs:
         run: python tools/build_app.py --check
       - name: Detection logic tests on the synthetic data
         run: python -m pytest -v
+      - name: README dashboard tables match the data, and every chart renders
+        run: |
+          python tools/render_charts.py --check
+          python tools/render_charts.py
+          test "$(ls docs/charts/*.svg | wc -l)" -eq 11

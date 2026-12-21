@@ -1,4 +1,4 @@
-# Incident Report IR-2026-014: POS compromise and terminal tampering at Korvelo Retail
+# Incident Report IR-2026-014: POS compromise and terminal tampering at KERAME Retail
 
 | | |
 |---|---|
@@ -35,23 +35,23 @@ Separately, on 8 December, a card-testing bot ran 420 low-value authorisations a
 
 | Time | Event | Source | Detection |
 |---|---|---|---|
-| 08 Dec 03:10:02 | First of 420 e-commerce authorisations from `203.0.113.45`, device `fp-9a1c44e0`, avg €1.23, 89% declined | korvelo:pos:txn | PAY-001 |
-| 08 Dec 03:38:13 | Card-testing run ends. 46 approvals, 420 different BINs | korvelo:pos:txn | PAY-001 |
-| 10 Dec 01:52:09 | First of 57 failed logins for `admin` on the TMS portal from `203.0.113.77` | korvelo:tms | PAY-003 |
-| 10 Dec 02:04:19 | Successful login for `admin` from `203.0.113.77`, **MFA not enrolled** | korvelo:tms | PAY-003, PAY-004 |
-| 10 Dec 02:06:59 | `host_endpoint` of `T-ATH-009-02` changed from `10.50.1.10:8443` to `203.0.113.88:8443`, no change ticket | korvelo:tms | PAY-005 |
-| 10 Dec 02:07:34 | Config pushed to the terminal | korvelo:tms | |
-| 10 Dec 07:03:06 | First transaction routed through the rogue relay. Approvals look normal | korvelo:pos:txn | PAY-002 |
-| 11 Dec 22:03:08 | 9 failed RDP logons for `support` on `POS-ATH-017` from `203.0.113.66` | korvelo:windows (4625) | PAY-006 |
-| 11 Dec 22:05:36 | Successful RDP logon (type 10). Firewall rule `VENDOR-RDP-TEMP` allows it | korvelo:windows (4624), korvelo:fw | PAY-006 |
+| 08 Dec 03:10:02 | First of 420 e-commerce authorisations from `203.0.113.45`, device `fp-9a1c44e0`, avg €1.23, 89% declined | kerame:pos:txn | PAY-001 |
+| 08 Dec 03:38:13 | Card-testing run ends. 46 approvals, 420 different BINs | kerame:pos:txn | PAY-001 |
+| 10 Dec 01:52:09 | First of 57 failed logins for `admin` on the TMS portal from `203.0.113.77` | kerame:tms | PAY-003 |
+| 10 Dec 02:04:19 | Successful login for `admin` from `203.0.113.77`, **MFA not enrolled** | kerame:tms | PAY-003, PAY-004 |
+| 10 Dec 02:06:59 | `host_endpoint` of `T-ATH-009-02` changed from `10.50.1.10:8443` to `203.0.113.88:8443`, no change ticket | kerame:tms | PAY-005 |
+| 10 Dec 02:07:34 | Config pushed to the terminal | kerame:tms | |
+| 10 Dec 07:03:06 | First transaction routed through the rogue relay. Approvals look normal | kerame:pos:txn | PAY-002 |
+| 11 Dec 22:03:08 | 9 failed RDP logons for `support` on `POS-ATH-017` from `203.0.113.66` | kerame:windows (4625) | PAY-006 |
+| 11 Dec 22:05:36 | Successful RDP logon (type 10). Firewall rule `VENDOR-RDP-TEMP` allows it | kerame:windows (4624), kerame:fw | PAY-006 |
 | 11 Dec 22:14:03 | `powershell.exe -nop -w hidden -enc ...` (decodes to a download cradle for `http://203.0.113.66/u.ps1`) | Sysmon 1, PowerShell 4104 | PAY-007 |
-| 11 Dec 22:14:07 | PowerShell connects to `203.0.113.66:80` | Sysmon 3, korvelo:fw | PAY-012 |
+| 11 Dec 22:14:07 | PowerShell connects to `203.0.113.66:80` | Sysmon 3, kerame:fw | PAY-012 |
 | 11 Dec 22:14:10 | `C:\ProgramData\Microsoft\Crypto\svchostw.exe` written | Sysmon 11 | PAY-010 |
 | 11 Dec 22:14:15 | Service `WinDefendSvcUpdate` installed, pointing at the dropped binary | System 7045 | PAY-008 |
 | 11 Dec 22:14:20 | Scheduled task `\Microsoft\Windows\Sync\TelemetrySync` created | Security 4698 | PAY-008 |
 | 11 Dec 22:15:03 | `svchostw.exe` opens `pos.exe` with access `0x1010`, and again every 5 minutes (117 times) | Sysmon 10 | PAY-009 |
 | 11 Dec 22:30 → | `mem.dat` written in `C:\ProgramData\Microsoft\Crypto\tmp\` every 30 minutes | Sysmon 11 | PAY-010 |
-| 12 Dec 03:00:04 | 150 DNS TXT queries with 48–62 character hex labels to `*.t.cdn-sync-telemetry.example`, sent by `svchostw.exe` | korvelo:dns, Sysmon 22 | PAY-011 |
+| 12 Dec 03:00:04 | 150 DNS TXT queries with 48–62 character hex labels to `*.t.cdn-sync-telemetry.example`, sent by `svchostw.exe` | kerame:dns, Sysmon 22 | PAY-011 |
 | 12 Dec 07:55:03 | Last memory access seen | Sysmon 10 | PAY-009 |
 
 ## 3. Root cause

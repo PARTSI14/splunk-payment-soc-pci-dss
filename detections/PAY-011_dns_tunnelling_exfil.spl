@@ -9,7 +9,7 @@ description: Stolen card data hidden in DNS queries: long, random-looking first 
 false_positives: CDNs and anti-virus cloud look-ups also use long labels. They go to well-known domains and are rarely TXT. Allow-list by parent domain.
 response: Block the parent domain on the resolver and firewall, find the process that sent the queries (Sysmon 22), estimate how much data left (queries x label length).
 ```
-index=payment_soc sourcetype="korvelo:dns"
+index=payment_soc sourcetype="kerame:dns"
 | eval labels=split(query, "."), n=mvcount(labels),
        parent=mvindex(labels, n-2).".".mvindex(labels, n-1),
        first_len=len(mvindex(labels, 0))

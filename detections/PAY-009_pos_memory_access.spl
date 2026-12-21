@@ -9,7 +9,7 @@ description: Card data is briefly in clear text in the memory of the POS applica
 false_positives: Endpoint security and crash-dump tools. egscan.exe is allow-listed.
 response: Isolate the host now, keep a memory image (Volatility), treat all cards used on that host since first_seen as compromised.
 ```
-index=payment_soc sourcetype="korvelo:windows" EventCode=10 TargetImage="*pos.exe"
+index=payment_soc sourcetype="kerame:windows" EventCode=10 TargetImage="*pos.exe"
 | where NOT match(SourceImage, "(?i)Program Files.EndpointGuard.egscan.exe$")
 | stats count AS accesses values(GrantedAccess) AS granted_access min(_time) AS first_seen max(_time) AS last_seen
         BY Computer SourceImage TargetImage

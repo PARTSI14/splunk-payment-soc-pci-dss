@@ -9,7 +9,7 @@ description: A bot tries hundreds of stolen card numbers with tiny amounts to fi
 false_positives: Flash sale or a merchant integration test from a known IP. Check the device_id against the merchant's test devices before escalating.
 response: Block client_ip and device_id at the WAF / payment page, enable 3-D Secure or CAPTCHA for the merchant, send the approved pan_tokens to the fraud team for card re-issue.
 ```
-index=payment_soc sourcetype="korvelo:pos:txn" channel=ecom
+index=payment_soc sourcetype="kerame:pos:txn" channel=ecom
 | bin _time span=30m
 | stats count AS attempts
         count(eval(response_code!="00")) AS declines

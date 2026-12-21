@@ -9,7 +9,7 @@ description: The host_endpoint parameter tells a terminal where to send authoris
 false_positives: Planned switch migration with a valid change ticket and a new host already in approved_payment_hosts (severity drops to medium).
 response: Revert the parameter and push the config, find out how the attacker reached the TMS, list all transactions from the terminal since the change (PAY-002) and hand them to the fraud team.
 ```
-index=payment_soc sourcetype="korvelo:tms" event=config_change parameter=host_endpoint
+index=payment_soc sourcetype="kerame:tms" event=config_change parameter=host_endpoint
 | lookup approved_payment_hosts host_endpoint AS new_value OUTPUT approved
 | eval severity=if(isnull(approved) OR change_ticket="none", "critical", "medium")
 | table _time user src_ip terminal_id old_value new_value change_ticket severity

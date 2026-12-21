@@ -1,8 +1,8 @@
-# Remediation plan for IR-2026-014: Korvelo Retail POS compromise and terminal tampering
+# Remediation plan for IR-2026-014: KERAME Retail POS compromise and terminal tampering
 
 | | |
 |---|---|
-| **Incident** | [IR-2026-014](IR-2026-014_korvelo_retail_pos_compromise.md) |
+| **Incident** | [IR-2026-014](IR-2026-014_kerame_retail_pos_compromise.md) |
 | **Prepared by** | Stelios Partsinevelos, SOC L2 |
 | **Date** | 21 Dec 2026 |
 | **Scope** | 30 actions across identity, network, endpoint, payment terminals, e-commerce, detection and process |
@@ -37,27 +37,27 @@
 | R-05 | Keep `203.0.113.0/24` and `cdn-sync-telemetry.example` blocked at the firewall and on the resolver. Add all IOCs to the EDR block list | Network, SOC | 1.3.2, 1.4.4 | RC3 | PAY-012 returns 0 rows; `index=payment_soc "203.0.113.*"` returns only blocked traffic |
 | R-06 | Confirm that `VENDOR-RDP-TEMP` is removed from the running config **and** from the saved config and templates, so a reboot or restore cannot bring it back | Network | 1.2.7 | RC3 | Config diff attached to the change. PAY-006 returns 0 rows |
 | R-07 | Send the 237 affected `pan_token` values to the acquirer and the fraud team for monitoring and re-issue. Engage a PCI Forensic Investigator (PFI) | Fraud, Security management | 12.10.1 | — | Acquirer acknowledgement and PFI engagement letter on file |
-| R-08 | Review every TMS change since 1 Dec against change tickets. Any change without a ticket is rolled back and investigated | POS team, SOC | 10.2.2, 6.5.1 | RC2 | Every `event=config_change` in `korvelo:tms` has a ticket that exists in the change system |
+| R-08 | Review every TMS change since 1 Dec against change tickets. Any change without a ticket is rolled back and investigated | POS team, SOC | 10.2.2, 6.5.1 | RC2 | Every `event=config_change` in `kerame:tms` has a ticket that exists in the change system |
 
 ## P1: within 7 days
 
 | ID | Action | Owner | PCI DSS v4.0 | Closes | Verify |
 |---|---|---|---|---|---|
 | R-09 | Make the TMS admin portal reachable **only** from the management network `10.10.0.0/16` (or through the jump host). No internet exposure | Network | 1.3.1, 1.4.1 | RC1 | External scan of the TMS shows no open port. PAY-004 `internal=no` never fires |
-| R-10 | Enforce MFA for every TMS account. Remove or rename the generic `admin` account. Each admin uses a named account | IAM | 8.4.2, 8.2.2 | RC1 | `korvelo:tms event=login result=success mfa!=push_approved user!=svc.*` returns 0 rows |
+| R-10 | Enforce MFA for every TMS account. Remove or rename the generic `admin` account. Each admin uses a named account | IAM | 8.4.2, 8.2.2 | RC1 | `kerame:tms event=login result=success mfa!=push_approved user!=svc.*` returns 0 rows |
 | R-11 | Lock a TMS account after **10** failed logins for at least 30 minutes, or until an admin unlocks it | IAM, POS team | 8.3.4 | RC1 | Test: 11 wrong passwords lock the account. PAY-003 can no longer show `failures>10` followed by success |
 | R-12 | TMS change control: `host_endpoint` and other payment parameters cannot be changed without a ticket ID and a second approver (four-eyes) | POS team | 6.5.1, 6.5.2 | RC2 | Test change without a ticket is rejected. PAY-005 shows only changes with tickets |
-| R-13 | Remove the shared `support` account. Vendor access goes through a privileged access management (PAM) tool: named accounts, MFA, time-limited, session recording | IAM | 8.2.2, 8.4.3, 8.6.1 | RC4 | No logons by `support` in `korvelo:windows`. All vendor sessions start from the jump host |
+| R-13 | Remove the shared `support` account. Vendor access goes through a privileged access management (PAM) tool: named accounts, MFA, time-limited, session recording | IAM | 8.2.2, 8.4.3, 8.6.1 | RC4 | No logons by `support` in `kerame:windows`. All vendor sessions start from the jump host |
 | R-14 | Every temporary firewall rule gets an owner, a ticket and an **expiry date**. Rules without an expiry date are rejected | Network | 1.2.7, 1.2.2 | RC3 | Firewall rule report: 0 temporary rules without expiry |
 | R-15 | CDE egress is default-deny. Allowed: payment switch, TMS, WSUS, internal resolver. Everything else is blocked and logged | Network | 1.3.2, 1.4.2 | RC3 | PAY-012 returns 0 rows for 7 days in a row |
-| R-16 | CDE hosts may use **only** the internal resolver. Block outbound UDP/TCP 53 to any other address. The resolver forwards only internal and allow-listed zones | Network | 1.4.4 | RC3 | `korvelo:fw dport=53 action=allowed` from `10.20.0.0/16` to anything other than the resolver returns 0 rows |
+| R-16 | CDE hosts may use **only** the internal resolver. Block outbound UDP/TCP 53 to any other address. The resolver forwards only internal and allow-listed zones | Network | 1.4.4 | RC3 | `kerame:fw dport=53 action=allowed` from `10.20.0.0/16` to anything other than the resolver returns 0 rows |
 | R-17 | E-commerce: bot protection on the checkout (WAF bot rules, CAPTCHA after repeated declines), velocity limits per device and IP, 3-D Secure for low-value first purchases | E-commerce, Fraud | 6.4.2 | RC7 | Replaying the PAY-001 pattern in test is blocked after the first few attempts |
 
 ## P2: within 30 days
 
 | ID | Action | Owner | PCI DSS v4.0 | Closes | Verify |
 |---|---|---|---|---|---|
-| R-18 | Application allow-listing on POS hosts (e.g. WDAC/AppLocker): only signed binaries from `C:\KorveloPOS`, `C:\Program Files` and Windows paths may run | POS team | 5.2, 11.5.2 | RC5 | Test: running an unsigned `.exe` from `C:\ProgramData` is blocked and logged |
+| R-18 | Application allow-listing on POS hosts (e.g. WDAC/AppLocker): only signed binaries from `C:\KeramePOS`, `C:\Program Files` and Windows paths may run | POS team | 5.2, 11.5.2 | RC5 | Test: running an unsigned `.exe` from `C:\ProgramData` is blocked and logged |
 | R-19 | Turn the critical detections into **real-time alerts** with paging: PAY-002, PAY-003, PAY-005, PAY-009, PAY-011. Schedule every 5 minutes over a rolling 15-minute window | SOC | 10.4.1, 10.4.1.1 | RC6 | `enableSched=1` in `savedsearches.conf`. Test events raise an alert within 10 minutes |
 | R-20 | Schedule the high and medium detections hourly, with a ticket created automatically in the SOC queue | SOC | 10.4.1 | RC6 | Ticket appears for a test event |
 | R-21 | **L2 playbook change:** after any detection on an external IP, run HUNT-001 on that IP's network across all sources **before** closing the escalation | SOC | 12.10.1 | RC6 | Playbook updated. The next 5 escalations show the HUNT-001 result in the ticket |
