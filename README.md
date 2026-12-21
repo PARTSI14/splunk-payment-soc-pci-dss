@@ -84,6 +84,25 @@ docker compose up -d
 Open http://localhost:8000, log in as `admin`, and open the **Payment SOC (PCI DSS)** app. Set the time range to *All time*,
 because the data covers 7–13 Dec 2026.
 
+**Check that it works.** In *Search & Reporting* run `index=payment_soc | stats count BY sourcetype`. You should get
+aegean:pos:txn 18,925 · aegean:fw 4,714 · aegean:windows 1,695 · aegean:dns 822 · aegean:tms 107.
+Then open each detection under *Settings → Searches, reports, and alerts* (filter on `PAY-`) and click *Run*:
+
+| Detection | Expected rows | What you should see |
+|---|---|---|
+| PAY-001 | 2 | `203.0.113.45`, device `fp-9a1c44e0`, two 30-minute buckets on 8 Dec |
+| PAY-002 | 1 | `T-ATH-009-02` routed to `203.0.113.88:8443`, 171 transactions |
+| PAY-003 | 1 | `admin` from `203.0.113.77`, 57 failures then success |
+| PAY-004 | 1 | same login: external IP, `mfa=not_enrolled`, off-hours |
+| PAY-005 | 1 | `host_endpoint` change with `change_ticket=none`, severity critical |
+| PAY-006 | 1 | `POS-ATH-017` from `203.0.113.66`, 9 failed, 1 succeeded |
+| PAY-007 | 1 | `powershell.exe -nop -w hidden -enc ...` on `POS-ATH-017` |
+| PAY-008 | 2 | service `WinDefendSvcUpdate` and task `TelemetrySync` |
+| PAY-009 | 1 | `svchostw.exe` opening `pos.exe` 117 times with `0x1010` |
+| PAY-010 | 2 | `svchostw.exe` and `mem.dat` in `C:\ProgramData\Microsoft\Crypto` |
+| PAY-011 | 1 | 150 unique queries to `cdn-sync-telemetry.example` |
+| PAY-012 | 2 | `10.20.17.17` to `203.0.113.66` and `203.0.113.53`, rule `VENDOR-RDP-TEMP` |
+
 **Without Docker:** copy `splunk_app/payment_soc` into `$SPLUNK_HOME/etc/apps/`, restart Splunk, then upload the five files
 in `sample_data/` with *Settings → Add Data → Upload*. Use index `payment_soc` and these sourcetypes:
 
