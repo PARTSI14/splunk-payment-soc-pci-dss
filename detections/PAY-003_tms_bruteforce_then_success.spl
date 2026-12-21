@@ -3,6 +3,7 @@ id: PAY-003
 title: Terminal Management System brute force followed by a successful login
 severity: critical
 mitre_attack: T1110.001 (Brute Force: Password Guessing)
+mitre_tactic: Credential Access
 pci_dss_v4: 8.3.4, 10.2.1.4, 10.4.1
 description: Many failed logins to the TMS admin portal from one source, followed by a successful login for the same user. Whoever controls the TMS can reconfigure every payment terminal in the estate.
 false_positives: An admin who forgot the password after a reset. That shows a handful of failures from an internal IP, not dozens from the internet.

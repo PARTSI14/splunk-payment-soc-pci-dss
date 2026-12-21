@@ -19,7 +19,7 @@ authorisation response codes, terminal management systems, payment-host routing 
 | [`generator/`](generator/generate_data.py) | Python generator for one week of logs from a fictional chain, *Aegean Retail*: 12 stores, 60 terminals, 24 POS workstations, 1 web shop. About 26,000 events across 5 sources, reproducible from a seed |
 | [`detections/`](detections/) | 12 SPL detections. Each has severity, ATT&CK, PCI DSS v4.0, false positives and response steps in its header |
 | [`hunts/`](hunts/) | Hunting queries for the investigation after a detection fires, with expected results and known blind spots |
-| [`splunk_app/payment_soc/`](splunk_app/payment_soc/) | Ready-to-install Splunk app: index, sourcetypes, lookups (allow-lists), saved searches and the SOC dashboard |
+| [`splunk_app/payment_soc/`](splunk_app/payment_soc/) | Ready-to-install Splunk app: index, sourcetypes, lookups (allow-lists), saved searches and a SOC dashboard with 23 panels: KPIs, detection status, an incident summary that rebuilds the attack timeline from all 12 detections, findings by severity and ATT&CK tactic, the card-testing burst minute by minute, POS memory access and CDE egress |
 | [`reports/`](reports/IR-2026-014_aegean_retail_pos_compromise.md) | Incident report IR-2026-014, written as an L2 escalation: timeline, analysis, IOCs, containment, notifications, lessons learned |
 | [`docs/DETECTIONS.md`](docs/DETECTIONS.md) | Detection catalogue with the full SPL |
 | [`layers/`](layers/payment_soc_attack_layer.json) | ATT&CK Navigator layer |

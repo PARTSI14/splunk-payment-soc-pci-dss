@@ -3,6 +3,7 @@ id: PAY-002
 title: Transactions routed to a non-approved payment host
 severity: critical
 mitre_attack: T1565.002 (Transmitted Data Manipulation)
+mitre_tactic: Impact
 pci_dss_v4: 1.2.5, 11.5.2, 12.10.1
 description: Every POS authorisation should go to the approved payment switch. A terminal sending traffic anywhere else is a sign that its configuration was tampered with (man-in-the-middle relay that can copy card data while transactions still look approved).
 false_positives: A planned migration to a new payment switch that was not yet added to the approved_payment_hosts lookup.

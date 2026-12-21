@@ -3,6 +3,7 @@ id: PAY-004
 title: TMS login from outside the management network or without MFA
 severity: high
 mitre_attack: T1078 (Valid Accounts)
+mitre_tactic: Initial Access
 pci_dss_v4: 8.4.2, 1.4.1, 10.2.1
 description: Administrative access to the TMS should only come from the management subnet and always with MFA. A successful login from the internet, or by an account with no MFA enrolled, is a policy violation even when the password was right.
 false_positives: A remote admin working through the VPN gets an address outside 10.10.0.0/16. Add the VPN pool to the trusted ranges.

@@ -3,6 +3,7 @@ id: PAY-007
 title: Encoded PowerShell on a CDE host
 severity: high
 mitre_attack: T1059.001 (Command and Scripting Interpreter: PowerShell)
+mitre_tactic: Execution
 pci_dss_v4: 5.2, 10.2.1, 11.5.1
 description: PowerShell started with -EncodedCommand (or any short form of it) hides what it runs. Nothing on a POS workstation needs that.
 false_positives: Some management agents use encoded commands. Allow-list them by ParentImage, never by the command line itself.

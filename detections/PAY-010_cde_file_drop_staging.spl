@@ -3,6 +3,7 @@ id: PAY-010
 title: Executable or dump file written to a staging folder on a CDE host
 severity: medium
 mitre_attack: T1105 (Ingress Tool Transfer)
+mitre_tactic: Command and Control
 pci_dss_v4: 5.2, 11.5.2
 description: Attackers drop tools and stage stolen data in folders that every user can write to: ProgramData, Windows\Temp, Users\Public and AppData\Local\Temp.
 false_positives: Installers unpack into Temp. Tune by Image for known installers.

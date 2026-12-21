@@ -3,6 +3,7 @@ id: PAY-009
 title: Unexpected process reading POS application memory
 severity: critical
 mitre_attack: T1005 (Data from Local System (POS RAM scraping))
+mitre_tactic: Collection
 pci_dss_v4: 5.2, 5.3.1, 11.5.1
 description: Card data is briefly in clear text in the memory of the POS application. RAM scrapers (BlackPOS, FrameworkPOS, Prilex) open the POS process with read access over and over again. Sysmon event 10 shows this.
 false_positives: Endpoint security and crash-dump tools. egscan.exe is allow-listed.

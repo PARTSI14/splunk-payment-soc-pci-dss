@@ -3,6 +3,7 @@ id: PAY-012
 title: Allowed CDE egress to a non-approved destination
 severity: high
 mitre_attack: T1041 (Exfiltration Over C2 Channel)
+mitre_tactic: Exfiltration
 pci_dss_v4: 1.3.2, 1.4.2, 1.2.7
 description: The cardholder data environment should only talk to the payment switch, the TMS and patch servers. Any allowed connection to another destination means a firewall rule is too wide, and it is often the path that malware uses to call home.
 false_positives: Blocked traffic is not flagged. Allowed traffic to a new approved service will fire until it is added to the cde_egress_allowlist lookup.

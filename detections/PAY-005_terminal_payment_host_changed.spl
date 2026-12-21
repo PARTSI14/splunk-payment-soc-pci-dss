@@ -3,6 +3,7 @@ id: PAY-005
 title: Payment-host endpoint of a terminal changed
 severity: critical
 mitre_attack: T1565.002 (Transmitted Data Manipulation)
+mitre_tactic: Impact
 pci_dss_v4: 11.5.2, 6.5.1, 10.2.2
 description: The host_endpoint parameter tells a terminal where to send authorisations. Changing it is rare and should always have a change ticket. A change to an address that is not an approved payment host is almost certainly malicious.
 false_positives: Planned switch migration with a valid change ticket and a new host already in approved_payment_hosts (severity drops to medium).

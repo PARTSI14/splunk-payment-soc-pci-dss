@@ -3,6 +3,7 @@ id: PAY-001
 title: Card testing on e-commerce merchant
 severity: high
 mitre_attack: Fraud (no ATT&CK technique)
+mitre_tactic: Fraud (no ATT&CK tactic)
 pci_dss_v4: 6.4.2, 10.4.1, 12.10.1
 description: A bot tries hundreds of stolen card numbers with tiny amounts to find the ones that still work. Seen as a burst of low-value authorisations from one client IP / device with a very high decline rate and many different BINs.
 false_positives: Flash sale or a merchant integration test from a known IP. Check the device_id against the merchant's test devices before escalating.

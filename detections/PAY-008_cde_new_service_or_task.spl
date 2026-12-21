@@ -3,6 +3,7 @@ id: PAY-008
 title: New service or scheduled task on a CDE host (not allow-listed)
 severity: high
 mitre_attack: T1543.003 (Create or Modify System Process: Windows Service)
+mitre_tactic: Persistence
 pci_dss_v4: 11.5.2, 5.2, 10.2.1
 description: Malware on POS systems usually survives reboots as a service or a scheduled task. New ones on a locked-down POS workstation should be rare and come from known software.
 false_positives: Software rollouts. The EndpointGuard update service is allow-listed. Anything else should match an approved change.

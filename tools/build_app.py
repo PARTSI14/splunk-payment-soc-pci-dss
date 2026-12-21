@@ -11,6 +11,7 @@ Usage:  python tools/build_app.py           (write files)
         python tools/build_app.py --check   (fail if the committed files are out of date - used in CI)
 """
 import json
+from xml.sax.saxutils import escape as xml_escape
 import re
 import sys
 from pathlib import Path
@@ -40,6 +41,45 @@ def load_detections(folder="detections", pattern="PAY-*.spl"):
 def conf_value(spl):
     """Multi-line value for a .conf file: every line but the last ends with a backslash."""
     return " \\\n".join(spl.splitlines())
+
+
+# One line per detection for the incident summary panel: how to turn each saved search's
+# own output into (t = epoch of first evidence, entity = who/what, evidence = the key numbers).
+SUMMARY = {
+    "PAY-001": '| stats min(_time) AS t sum(attempts) AS a sum(declines) AS d values(client_ip) AS ip values(device_id) AS dev '
+               '| eval entity=ip." / ".dev, evidence=a." authorisations, ".round(d/a*100,1)."% declined, ".(a-d)." cards confirmed valid"',
+    "PAY-002": '| eval t=strptime(first_seen,"%F %T"), entity=terminal_id, '
+               'evidence=txns." transactions (EUR ".amount_eur.") routed to ".host_endpoint',
+    "PAY-003": '| eval t=strptime(first_attempt,"%F %T"), entity=user." from ".src_ip, '
+               'evidence=failures." failed TMS logins, then success at ".success_time',
+    "PAY-004": '| eval t=_time, entity=user." from ".src_ip, '
+               'evidence="internal=".internal.", mfa=".mfa.", off_hours=".off_hours',
+    "PAY-005": '| eval t=_time, entity=user." from ".src_ip, '
+               'evidence=terminal_id." host_endpoint ".old_value." -> ".new_value." (ticket: ".change_ticket.")"',
+    "PAY-006": '| eval t=strptime(first_seen,"%F %T"), entity=Computer, '
+               'evidence="RDP as ".TargetUserName." from ".IpAddress.": ".failed." failed, ".succeeded." succeeded"',
+    "PAY-007": '| eval t=_time, entity=Computer, evidence="by ".User.": ".substr(CommandLine,1,48)."..."',
+    "PAY-008": '| stats min(_time) AS t values(artifact) AS a BY Computer '
+               '| eval entity=Computer, evidence="persistence: ".mvjoin(a," + ")',
+    "PAY-009": '| eval t=strptime(first_seen,"%F %T"), entity=Computer, '
+               'evidence=SourceImage." read pos.exe memory ".accesses." times (".granted_access.")"',
+    "PAY-010": '| eval t=strptime(first_seen,"%F %T") | stats min(t) AS t values(TargetFilename) AS f BY Computer '
+               '| eval entity=Computer, evidence="written: ".mvjoin(f," + ")',
+    "PAY-011": '| eval t=strptime(first_seen,"%F %T"), entity=src_host, '
+               'evidence=unique_queries." DNS queries to ".parent." (about ".est_bytes." bytes)"',
+    "PAY-012": '| eval t=strptime(first_seen,"%F %T") | stats min(t) AS t values(dst) AS d sum(connections) AS c values(rules) AS r BY src '
+               '| eval entity=src, evidence=c." allowed connections to ".mvjoin(d,", ")." via rule ".mvjoin(r,", ")',
+}
+
+
+def incident_summary(dets):
+    parts = []
+    for i, d in enumerate(dets):
+        q = (f'| savedsearch "{d["name"]}" {SUMMARY[d["id"]]} '
+             f'| eval id="{d["id"]}", detection="{d["title"]}", severity="{d["severity"]}", tactic="{d["mitre_tactic"]}" '
+             f'| table t id detection severity tactic entity evidence')
+        parts.append(q if i == 0 else f"| append [ {q} ]")
+    return "\n".join(parts) + '\n| sort 0 t\n| eval time=strftime(t,"%F %T")\n| table time id detection severity tactic entity evidence'
 
 
 def savedsearches(dets, hunts=()):
@@ -78,7 +118,7 @@ def savedsearches(dets, hunts=()):
 
 def panel_table(title, query, count=10):
     return f"""      <panel>
-        <title>{title}</title>
+        <title>{xml_escape(title)}</title>
         <table>
           <search><query><![CDATA[{query}]]></query>
             <earliest>$tok_time.earliest$</earliest><latest>$tok_time.latest$</latest></search>
@@ -102,7 +142,7 @@ def panel_single(title, query, unit="", ranges=None, colors=None):
                   f'\n          <option name="rangeColors">{json.dumps(colors)}</option>')
     return f"""      <panel>
         <single>
-          <title>{title}</title>
+          <title>{xml_escape(title)}</title>
           <search><query><![CDATA[{query}]]></query>
             <earliest>$tok_time.earliest$</earliest><latest>$tok_time.latest$</latest></search>
           <option name="unit">{unit}</option>{colour}
@@ -112,7 +152,7 @@ def panel_single(title, query, unit="", ranges=None, colors=None):
 
 def panel_chart(title, query, ctype="line", extra=""):
     return f"""      <panel>
-        <title>{title}</title>
+        <title>{xml_escape(title)}</title>
         <chart>
           <search><query><![CDATA[{query}]]></query>
             <earliest>$tok_time.earliest$</earliest><latest>$tok_time.latest$</latest></search>
@@ -122,13 +162,17 @@ def panel_chart(title, query, ctype="line", extra=""):
       </panel>"""
 
 
+def panel_pie(title, query):
+    return panel_chart(title, query, "pie")
+
+
 def dashboard(dets):
     by_id = {d["id"]: d for d in dets}
     summary = []
     for i, d in enumerate(dets):
         part = (f'| savedsearch "{d["name"]}" | stats count AS findings '
                 f'| eval id="{d["id"]}", detection="{d["title"]}", severity="{d["severity"]}", '
-                f'mitre="{d["mitre_attack"]}", pci_dss="{d["pci_dss_v4"]}"')
+                f'mitre="{d["mitre_attack"]}", tactic="{d["mitre_tactic"]}", pci_dss="{d["pci_dss_v4"]}"')
         summary.append(part if i == 0 else f"| append [ {part} ]")
     summary_q = "\n".join(summary) + ("\n| eval status=if(findings>0, \"FIRED\", \"clear\")"
                                       "\n| table id detection severity status findings mitre pci_dss")
@@ -143,17 +187,43 @@ def dashboard(dets):
          panel_single("Terminals on a non-approved host", f"| savedsearch \"{by_id['PAY-002']['name']}\" | stats dc(terminal_id)",
                       "", [0], [GREEN, RED])],
         [panel_table("Detections - status (PCI DSS 10.4.1 daily review)", summary_q, 12)],
+        [panel_table("Incident summary - attack timeline (one line per detection, in order of first evidence)", incident_summary(dets), 12)],
+        [panel_pie("Findings by severity", summary_q.replace("| table id detection severity status findings mitre pci_dss", "")
+                   + " | where findings>0 | stats sum(findings) AS findings BY severity"),
+         panel_chart("Findings by ATT&CK tactic (kill-chain order)", summary_q.replace("| table id detection severity status findings mitre pci_dss", "")
+                     + ' | where findings>0 | stats sum(findings) AS findings BY tactic'
+                     + ' | eval order=case(tactic="Fraud (no ATT&CK tactic)",0, tactic="Initial Access",1, tactic="Execution",2, tactic="Persistence",3,'
+                     + ' tactic="Credential Access",4, tactic="Collection",5, tactic="Command and Control",6, tactic="Exfiltration",7, tactic="Impact",8)'
+                     + ' | sort order | fields tactic findings', "bar")],
         [panel_chart("Authorisations per hour - approved vs declined",
                      f'{T} | eval outcome=if(response_code="00","approved","declined") | timechart span=1h count BY outcome', "area",
                      '\n          <option name="charting.chart.stackMode">stacked</option>'),
          panel_chart("Decline rate by merchant (%)",
                      f'{T} | stats count(eval(response_code!="00")) AS d count AS c BY merchant_id | eval decline_rate=round(d/c*100,1) | sort - decline_rate | head 8 | fields merchant_id decline_rate', "bar")],
+        [panel_chart("Card-testing burst, 8 Dec 02:50-04:00 UTC - e-commerce authorisations per minute by response code",
+                     f'{T} channel=ecom earliest=1796698200 latest=1796702400 | eval code=case(response_code="00","00 approved", '
+                     'response_code="05","05 do not honor", response_code="14","14 invalid card", response_code="51","51 insufficient funds", '
+                     'response_code="54","54 expired card", true(), response_code) | timechart span=1m count BY code', "column",
+                     '\n          <option name="charting.chart.stackMode">stacked</option>'),
+         panel_chart("E-commerce decline reasons - card-testing IP vs everyone else",
+                     f'{T} channel=ecom response_code!="00" | eval source=if(client_ip="203.0.113.45","card-testing bot","other customers"), '
+                     'code=case(response_code="05","05 do not honor", response_code="14","14 invalid card", response_code="51","51 insufficient funds", '
+                     'response_code="54","54 expired card", true(), response_code) | chart count OVER code BY source', "bar")],
         [panel_table("Card testing (PAY-001)", f"| savedsearch \"{by_id['PAY-001']['name']}\""),
          panel_table("Terminal payment-host changes (PAY-005)", f"| savedsearch \"{by_id['PAY-005']['name']}\"")],
         [panel_chart("TMS logins by result", 'index=payment_soc sourcetype="aegean:tms" event=login | timechart span=1h count BY result', "column",
                      '\n          <option name="charting.chart.stackMode">stacked</option>'),
          panel_table("TMS brute force (PAY-003) and risky logins (PAY-004)",
                      f"| savedsearch \"{by_id['PAY-003']['name']}\" | eval finding=\"PAY-003\" | append [| savedsearch \"{by_id['PAY-004']['name']}\" | eval finding=\"PAY-004\"] | table finding user src_ip failures successes success_time mfa off_hours")],
+        [panel_chart("Processes opening pos.exe (Sysmon 10) per hour - scanner once a day vs RAM scraper every 5 minutes",
+                     f'{W} EventCode=10 TargetImage="*pos.exe" | eval process=replace(SourceImage, "^.*[^A-Za-z0-9_.-]", "") '
+                     '| timechart span=1h count BY process', "column"),
+         panel_chart("CDE outbound connections by destination - approved vs not approved",
+                     'index=payment_soc sourcetype="aegean:fw" | where cidrmatch("10.20.0.0/16", src) '
+                     '| lookup cde_egress_allowlist dst dport OUTPUT purpose '
+                     '| eval destination=if(isnull(purpose), dst.":".dport." NOT APPROVED", purpose." (".dst.":".dport.")") '
+                     '| chart count OVER destination BY action', "bar",
+                     '\n          <option name="charting.chart.stackMode">stacked</option>\n          <option name="charting.axisY.scale">log</option>')],
         [panel_table("POS memory access by non-allow-listed process (PAY-009)", f"| savedsearch \"{by_id['PAY-009']['name']}\""),
          panel_table("Persistence on CDE hosts (PAY-008)", f"| savedsearch \"{by_id['PAY-008']['name']}\"")],
         [panel_chart("DNS - average first-label length per CDE host",
@@ -209,7 +279,7 @@ def catalogue(dets, hunts=()):
         lines.append(f"| [{d['id']}](../detections/{d['file']}) | {d['title']} | {d['severity']} | {d['mitre_attack']} | {d['pci_dss_v4']} |")
     for d in dets:
         lines += ["", f"## {d['id']} - {d['title']}", "",
-                  f"**Severity:** {d['severity']} · **ATT&CK:** {d['mitre_attack']} · **PCI DSS v4.0:** {d['pci_dss_v4']}", "",
+                  f"**Severity:** {d['severity']} · **ATT&CK:** {d['mitre_attack']} · **Tactic:** {d['mitre_tactic']} · **PCI DSS v4.0:** {d['pci_dss_v4']}", "",
                   d["description"], "",
                   f"**False positives:** {d['false_positives']}", "",
                   f"**Response:** {d['response']}", "",
