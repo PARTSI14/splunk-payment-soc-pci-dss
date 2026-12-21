@@ -1,0 +1,15 @@
+```
+id: PAY-009
+title: Unexpected process reading POS application memory
+severity: critical
+mitre_attack: T1005 (Data from Local System (POS RAM scraping))
+pci_dss_v4: 5.2, 5.3.1, 11.5.1
+description: Card data is briefly in clear text in the memory of the POS application. RAM scrapers (BlackPOS, FrameworkPOS, Prilex) open the POS process with read access over and over again. Sysmon event 10 shows this.
+false_positives: Endpoint security and crash-dump tools. egscan.exe is allow-listed.
+response: Isolate the host now, keep a memory image (Volatility), treat all cards used on that host since first_seen as compromised.
+```
+index=payment_soc sourcetype="aegean:windows" EventCode=10 TargetImage="*pos.exe"
+| where NOT match(SourceImage, "(?i)Program Files.EndpointGuard.egscan.exe$")
+| stats count AS accesses values(GrantedAccess) AS granted_access min(_time) AS first_seen max(_time) AS last_seen
+        BY Computer SourceImage TargetImage
+| eval first_seen=strftime(first_seen,"%F %T"), last_seen=strftime(last_seen,"%F %T")

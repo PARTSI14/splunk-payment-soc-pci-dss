@@ -1,0 +1,19 @@
+```
+id: PAY-011
+title: DNS tunnelling from a CDE host
+severity: critical
+mitre_attack: T1048.003 (Exfiltration Over Unencrypted Non-C2 Protocol (DNS))
+pci_dss_v4: 1.4.4, 10.4.1, 12.10.1
+description: Stolen card data hidden in DNS queries: long, random-looking first labels and many unique queries to the same parent domain. POS memory scrapers use this because DNS is often allowed out.
+false_positives: CDNs and anti-virus cloud look-ups also use long labels. They go to well-known domains and are rarely TXT. Allow-list by parent domain.
+response: Block the parent domain on the resolver and firewall, find the process that sent the queries (Sysmon 22), estimate how much data left (queries x label length).
+```
+index=payment_soc sourcetype="aegean:dns"
+| eval labels=split(query, "."), n=mvcount(labels),
+       parent=mvindex(labels, n-2).".".mvindex(labels, n-1),
+       first_len=len(mvindex(labels, 0))
+| stats count AS queries dc(query) AS unique_queries avg(first_len) AS avg_label_len
+        values(qtype) AS qtypes min(_time) AS first_seen max(_time) AS last_seen BY src_host parent
+| where unique_queries>=50 AND avg_label_len>=30
+| eval avg_label_len=round(avg_label_len,1), est_bytes=round(unique_queries*avg_label_len/2),
+       first_seen=strftime(first_seen,"%F %T"), last_seen=strftime(last_seen,"%F %T")

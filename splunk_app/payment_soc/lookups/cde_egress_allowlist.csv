@@ -1,0 +1,4 @@
+dst,dport,purpose
+10.50.1.10,8443,Payment switch
+10.10.0.20,443,Terminal Management System
+10.10.0.30,8530,WSUS patch server

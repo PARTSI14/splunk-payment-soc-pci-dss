@@ -1,0 +1,16 @@
+```
+id: PAY-002
+title: Transactions routed to a non-approved payment host
+severity: critical
+mitre_attack: T1565.002 (Transmitted Data Manipulation)
+pci_dss_v4: 1.2.5, 11.5.2, 12.10.1
+description: Every POS authorisation should go to the approved payment switch. A terminal sending traffic anywhere else is a sign that its configuration was tampered with (man-in-the-middle relay that can copy card data while transactions still look approved).
+false_positives: A planned migration to a new payment switch that was not yet added to the approved_payment_hosts lookup.
+response: Take the terminal out of service, restore the approved host_endpoint through the TMS, check the TMS audit log for who changed it (see PAY-005), notify the acquirer.
+```
+index=payment_soc sourcetype="aegean:pos:txn" channel=pos
+| lookup approved_payment_hosts host_endpoint OUTPUT approved
+| where isnull(approved)
+| stats count AS txns sum(amount) AS amount_eur min(_time) AS first_seen max(_time) AS last_seen
+        values(host_endpoint) AS host_endpoint BY store_id terminal_id
+| eval amount_eur=round(amount_eur,2), first_seen=strftime(first_seen,"%F %T"), last_seen=strftime(last_seen,"%F %T")

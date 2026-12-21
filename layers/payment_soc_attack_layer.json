@@ -1,0 +1,90 @@
+{
+  "name": "splunk-payment-soc-pci-dss",
+  "versions": {
+    "attack": "20",
+    "navigator": "5.1.0",
+    "layer": "4.5"
+  },
+  "domain": "enterprise-attack",
+  "description": "Techniques covered by the SPL detections in splunk-payment-soc-pci-dss",
+  "techniques": [
+    {
+      "techniqueID": "T1005",
+      "score": 1,
+      "color": "#22d3ee",
+      "enabled": true,
+      "comment": "Detections: PAY-009"
+    },
+    {
+      "techniqueID": "T1041",
+      "score": 1,
+      "color": "#22d3ee",
+      "enabled": true,
+      "comment": "Detections: PAY-012"
+    },
+    {
+      "techniqueID": "T1048.003",
+      "score": 1,
+      "color": "#22d3ee",
+      "enabled": true,
+      "comment": "Detections: PAY-011"
+    },
+    {
+      "techniqueID": "T1059.001",
+      "score": 1,
+      "color": "#22d3ee",
+      "enabled": true,
+      "comment": "Detections: PAY-007"
+    },
+    {
+      "techniqueID": "T1078",
+      "score": 1,
+      "color": "#22d3ee",
+      "enabled": true,
+      "comment": "Detections: PAY-004"
+    },
+    {
+      "techniqueID": "T1105",
+      "score": 1,
+      "color": "#22d3ee",
+      "enabled": true,
+      "comment": "Detections: PAY-010"
+    },
+    {
+      "techniqueID": "T1110.001",
+      "score": 1,
+      "color": "#22d3ee",
+      "enabled": true,
+      "comment": "Detections: PAY-003"
+    },
+    {
+      "techniqueID": "T1133",
+      "score": 1,
+      "color": "#22d3ee",
+      "enabled": true,
+      "comment": "Detections: PAY-006"
+    },
+    {
+      "techniqueID": "T1543.003",
+      "score": 1,
+      "color": "#22d3ee",
+      "enabled": true,
+      "comment": "Detections: PAY-008"
+    },
+    {
+      "techniqueID": "T1565.002",
+      "score": 1,
+      "color": "#22d3ee",
+      "enabled": true,
+      "comment": "Detections: PAY-002, PAY-005"
+    }
+  ],
+  "gradient": {
+    "colors": [
+      "#ffffff",
+      "#22d3ee"
+    ],
+    "minValue": 0,
+    "maxValue": 1
+  }
+}

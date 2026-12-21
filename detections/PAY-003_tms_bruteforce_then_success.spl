@@ -1,0 +1,18 @@
+```
+id: PAY-003
+title: Terminal Management System brute force followed by a successful login
+severity: critical
+mitre_attack: T1110.001 (Brute Force: Password Guessing)
+pci_dss_v4: 8.3.4, 10.2.1.4, 10.4.1
+description: Many failed logins to the TMS admin portal from one source, followed by a successful login for the same user. Whoever controls the TMS can reconfigure every payment terminal in the estate.
+false_positives: An admin who forgot the password after a reset. That shows a handful of failures from an internal IP, not dozens from the internet.
+response: Disable the account, force a password reset with MFA enrolment, review every config_change by that user since the success time, block the source IP.
+```
+index=payment_soc sourcetype="aegean:tms" event=login
+| stats count(eval(result="failure")) AS failures
+        count(eval(result="success")) AS successes
+        min(_time) AS first_attempt
+        max(eval(if(result="success",_time,null()))) AS success_time
+        BY user src_ip
+| where failures>=10 AND successes>=1 AND success_time>first_attempt
+| eval first_attempt=strftime(first_attempt,"%F %T"), success_time=strftime(success_time,"%F %T")

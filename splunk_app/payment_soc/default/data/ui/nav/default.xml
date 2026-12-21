@@ -1,0 +1,7 @@
+<nav search_view="search" color="#1F3A5F">
+  <view name="payment_soc_overview" default="true" />
+  <view name="search" />
+  <collection label="Detections">
+    <saved source="unclassified" match="PAY-" />
+  </collection>
+</nav>
