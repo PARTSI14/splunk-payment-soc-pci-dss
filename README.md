@@ -1,8 +1,11 @@
 # splunk-payment-soc-pci-dss
 
-**A Splunk SOC for a retail payment network: 12 SPL detections for card testing, payment-terminal tampering and POS RAM-scraping malware, mapped to PCI DSS v4.0 and MITRE ATT&CK, with a dashboard, an incident report and CI tests.**
+**A Splunk SOC for a retail payment network: 12 SPL detections for card testing, payment-terminal tampering and POS RAM-scraping malware, mapped to PCI DSS v4.0.1 and MITRE ATT&CK, with a dashboard, an incident report and CI tests.**
 
-![detections](https://img.shields.io/badge/SPL%20detections-12-22d3ee) ![hunts](https://img.shields.io/badge/hunting%20queries-1-a78bfa) ![tests](https://img.shields.io/badge/logic%20tests-17-22c55e) ![pci](https://img.shields.io/badge/PCI%20DSS-v4.0-1f3a5f) ![data](https://img.shields.io/badge/data-100%25%20synthetic-94a3b8)
+![detections](https://img.shields.io/badge/SPL%20detections-12-22d3ee) ![hunts](https://img.shields.io/badge/hunting%20queries-1-a78bfa) ![tests](https://img.shields.io/badge/logic%20tests-17-22c55e) ![pci](https://img.shields.io/badge/PCI%20DSS-v4.0.1-1f3a5f) ![data](https://img.shields.io/badge/data-100%25%20synthetic-94a3b8)
+
+> **All logs in this project are synthetic.** A Python script generates them. There is no real company, customer, card or
+> incident behind them. *KERAME Retail* is a fictional chain that I named after my village, Kerame.
 
 I have spent 25+ years in payment and POS operations, watching attacks on card payments from the operations side.
 This project looks at the same attacks from the SOC side. It covers things a generic SIEM lab usually leaves out:
@@ -94,11 +97,11 @@ match what Splunk Enterprise 9.4 shows.
 | | |
 |---|---|
 | [`generator/`](generator/generate_data.py) | Python generator for one week of logs from a fictional chain, *KERAME Retail*: 12 stores, 60 terminals, 24 POS workstations, 1 web shop. About 26,000 events across 5 sources, reproducible from a seed |
-| [`detections/`](detections/) | 12 SPL detections. Each has severity, ATT&CK, PCI DSS v4.0, false positives and response steps in its header |
+| [`detections/`](detections/) | 12 SPL detections. Each has severity, ATT&CK, PCI DSS v4.0.1, false positives and response steps in its header |
 | [`hunts/`](hunts/) | Hunting queries for the investigation after a detection fires, with expected results and known blind spots |
 | [`splunk_app/payment_soc/`](splunk_app/payment_soc/) | Ready-to-install Splunk app: index, sourcetypes, lookups (allow-lists), saved searches and a SOC dashboard with 23 panels: KPIs, detection status, an incident summary that rebuilds the attack timeline from all 12 detections, findings by severity and ATT&CK tactic, the card-testing burst minute by minute, POS memory access and CDE egress |
 | [`reports/`](reports/IR-2026-014_kerame_retail_pos_compromise.md) | Incident report IR-2026-014, written as an L2 escalation: timeline, root cause, analysis, detection and response metrics (dwell time, avoidable exposure), IOCs, containment, notifications, lessons learned |
-| [`reports/REMEDIATION_PLAN.md`](reports/REMEDIATION_PLAN.md) | 30 remediation actions in 4 priorities (24 h to 90 days), each with an owner, a PCI DSS v4.0 requirement, the root cause it closes and a search that proves it works |
+| [`reports/REMEDIATION_PLAN.md`](reports/REMEDIATION_PLAN.md) | 30 remediation actions in 4 priorities (24 h to 90 days), each with an owner, a PCI DSS v4.0.1 requirement, the root cause it closes and a search that proves it works |
 | [`docs/DETECTIONS.md`](docs/DETECTIONS.md) | Detection catalogue with the full SPL |
 | [`layers/`](layers/payment_soc_attack_layer.json) | ATT&CK Navigator layer |
 | [`tests/`](tests/test_detections.py) | Logic tests for every detection and hunt, run in GitHub Actions on every commit |
@@ -130,7 +133,7 @@ terminal config changes with change tickets. The tests check that none of them f
 
 ## Detections
 
-| ID | Detection | Sev. | ATT&CK | PCI DSS v4.0 |
+| ID | Detection | Sev. | ATT&CK | PCI DSS v4.0.1 |
 |---|---|---|---|---|
 | PAY-001 | Card testing on e-commerce merchant | high | fraud | 6.4.2, 10.4.1, 12.10.1 |
 | PAY-002 | Transactions routed to a non-approved payment host | critical | T1565.002 | 1.2.5, 11.5.2, 12.10.1 |
@@ -142,7 +145,7 @@ terminal config changes with change tickets. The tests check that none of them f
 | PAY-008 | New service or scheduled task on a CDE host (not allow-listed) | high | T1543.003 | 11.5.2, 5.2, 10.2.1 |
 | PAY-009 | Unexpected process reading POS application memory | critical | T1005 | 5.2, 5.3.1, 11.5.1 |
 | PAY-010 | Executable or dump file written to a staging folder on a CDE host | medium | T1105 | 5.2, 11.5.2 |
-| PAY-011 | DNS tunnelling from a CDE host | critical | T1048.003 | 1.4.4, 10.4.1, 12.10.1 |
+| PAY-011 | DNS tunnelling from a CDE host | critical | T1048.003 | 1.3.2, 10.4.1, 12.10.1 |
 | PAY-012 | Allowed CDE egress to a non-approved destination | high | T1041 | 1.3.2, 1.4.2, 1.2.7 |
 
 Example: PAY-009, the RAM-scraper detection.
